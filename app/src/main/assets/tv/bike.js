@@ -6,11 +6,12 @@ var MOTO = (function () {
     o = o || {};
     var m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0, o.ordre || 'XYZ')), e = o.e || [1, 1, 1];
     m.compose(new THREE.Vector3(o.x || 0, o.y || 0, o.z || 0), q, new THREE.Vector3(e[0], e[1], e[2]));
-    var g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(m);
-    var P = g.attributes.position.array, N = g.attributes.normal.array, i, k = coul;
-    for (i = 0; i < P.length; i++) { this.p.push(P[i]); this.n.push(N[i]); }
-    for (i = 0; i < P.length / 3; i++) this.c.push(k[0], k[1], k[2]);
-    g.dispose(); geo.dispose();
+    var P = geo.attributes.position.array, N = geo.attributes.normal.array, I = geo.index ? geo.index.array : null, n = I ? I.length : P.length / 3, i, k = coul, E = m.elements, sx = e[0] * e[0], sy = e[1] * e[1], sz = e[2] * e[2];
+    for (i = 0; i < n; i++) {
+      var a = (I ? I[i] : i) * 3, x = P[a], y = P[a + 1], z = P[a + 2], u = N[a] / sx, v = N[a + 1] / sy, w = N[a + 2] / sz, X = E[0] * u + E[4] * v + E[8] * w, Y = E[1] * u + E[5] * v + E[9] * w, Z = E[2] * u + E[6] * v + E[10] * w, l = Math.sqrt(X * X + Y * Y + Z * Z) || 1;
+      this.p.push(E[0] * x + E[4] * y + E[8] * z + E[12], E[1] * x + E[5] * y + E[9] * z + E[13], E[2] * x + E[6] * y + E[10] * z + E[14]); this.n.push(X / l, Y / l, Z / l); this.c.push(k[0], k[1], k[2]);
+    }
+    geo.dispose();
     return this;
   };
   // Cylindre entre deux points
@@ -38,9 +39,14 @@ var MOTO = (function () {
 
   // Contour encré : même volume, légèrement gonflé, faces arrière en noir
   function contour(geo, e) {
-    var P = geo.attributes.position.array, N = geo.attributes.normal.array, n = P.length / 3, H = {}, i, k, Q = new Float32Array(P.length), cle = new Array(n);
-    for (i = 0; i < n; i++) { k = cle[i] = Math.round(P[i * 3] * 5000) + '_' + Math.round(P[i * 3 + 1] * 5000) + '_' + Math.round(P[i * 3 + 2] * 5000); var h = H[k] || (H[k] = [0, 0, 0]); h[0] += N[i * 3]; h[1] += N[i * 3 + 1]; h[2] += N[i * 3 + 2]; }
-    for (i = 0; i < n; i++) { var q = H[cle[i]], l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]) || 1; Q[i * 3] = P[i * 3] + q[0] / l * e; Q[i * 3 + 1] = P[i * 3 + 1] + q[1] / l * e; Q[i * 3 + 2] = P[i * 3 + 2] + q[2] / l * e; }
+    var P = geo.attributes.position.array, N = geo.attributes.normal.array, n = P.length / 3, i, Q = new Float32Array(P.length), T = 1; while (T < n * 2) T *= 2; // sommets confondus retrouvés par une table de hachage
+    var A = new Int32Array(T).fill(-1), K = new Int32Array(n * 3), id = new Int32Array(n), S = new Float64Array(n * 3);
+    for (i = 0; i < n; i++) {
+      var a = Math.round(P[i * 3] * 5000), b = Math.round(P[i * 3 + 1] * 5000), c = Math.round(P[i * 3 + 2] * 5000), h = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & (T - 1), q;
+      while ((q = A[h]) >= 0 && (K[q * 3] !== a || K[q * 3 + 1] !== b || K[q * 3 + 2] !== c)) h = (h + 1) & (T - 1);
+      if (q < 0) { q = A[h] = i; K[i * 3] = a; K[i * 3 + 1] = b; K[i * 3 + 2] = c; } id[i] = q; S[q * 3] += N[i * 3]; S[q * 3 + 1] += N[i * 3 + 1]; S[q * 3 + 2] += N[i * 3 + 2];
+    }
+    for (i = 0; i < n; i++) { q = id[i] * 3; var l = Math.sqrt(S[q] * S[q] + S[q + 1] * S[q + 1] + S[q + 2] * S[q + 2]) || 1; Q[i * 3] = P[i * 3] + S[q] / l * e; Q[i * 3 + 1] = P[i * 3 + 1] + S[q + 1] / l * e; Q[i * 3 + 2] = P[i * 3 + 2] + S[q + 2] / l * e; }
     var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Q, 3)); g.boundingSphere = geo.boundingSphere; return g;
   }
 
@@ -155,7 +161,9 @@ var MOTO = (function () {
   Guidon.prototype.liberer = function () { this.g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); this.tex.dispose(); this.ecran.material.dispose(); };
 
   // ---------- Moto complète avec pilote, vue de l'extérieur ----------
-  function modele(perso) {
+  var MODELES = {}; // un modèle par pilote, gardé d'une course à l'autre
+  function modele(perso) { return MODELES[perso.id] || (MODELES[perso.id] = sculpter(perso)); }
+  function sculpter(perso) {
     var a = new Atelier(), K = lin(perso.couleur), N = [0.15, 0.14, 0.17], G = [0.62, 0.65, 0.71], CH = [0.86, 0.9, 0.96], CR = [1, 0.96, 0.87], q;
     [[-0.74, 0.32, 0.066, 1.1], [0.66, 0.32, 0.098, 1.35]].forEach(function (r) { // roues à rayons, gros pneus
       a.ajout(new THREE.TorusGeometry(r[1] - r[2] * 0.6, r[2], 7, 18), N, { ry: Math.PI / 2, y: r[1] + 0.03, z: r[0], e: [1, 1, r[3]] });

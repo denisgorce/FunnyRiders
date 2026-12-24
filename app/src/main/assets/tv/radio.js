@@ -15,7 +15,10 @@ var RADIO = (function () {
     var V = VOIX[x.k], i = Math.floor(Math.random() * V.length); if (V.length > 1 && vus[x.k] === i) i = (i + 1) % V.length; vus[x.k] = i; var v = V[i]; parle = { reste: v[2] / 1000 + 0.15, p: x.p }; muet = 0; montrer(v[3]);
     if (octets) SON.parler(octets.slice(v[0], v[0] + v[1]), v[2] / 1000);
   }
-  function montrer(t) { var d = $('radio'); if (!d.firstChild) d.innerHTML = '<div class="coco">' + COCO + '</div><div class="onde"><small>Radio Plein Gaz</small><p></p></div>'; d.querySelector('p').textContent = t; d.classList.add('on'); }
+  function calques() { // corps, bec du bas, bec du haut : chaque calque bouge sans être redessiné
+    var i = COCO.indexOf('<g class="bas">'), j = COCO.indexOf('</g>', i) + 4, d = COCO.slice(0, COCO.indexOf('>', COCO.indexOf('<g ')) + 1), f = '</g></svg>'; return COCO.slice(0, i) + f + d.replace('<svg ', '<svg class="bas" ') + COCO.slice(i, j).replace(' class="bas"', '') + f + d + COCO.slice(j);
+  }
+  function montrer(t) { var d = $('radio'); if (!d.firstChild) d.innerHTML = '<div class="coco">' + calques() + '</div><div class="onde"><small>Radio Plein Gaz</small><p></p></div>'; d.querySelector('p').textContent = t; d.classList.add('on'); }
   function cacher() { $('radio').classList.remove('on'); }
   function maj(dt) {
     if (!active()) { if (parle || file.length) taire(); return; } muet += dt; tete += dt; if (fini) tFini += dt;

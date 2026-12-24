@@ -57,7 +57,7 @@ function visage(id) { var i = PERSOS.indexOf(persoDe(id)); return '<span class="
 function fondDe(p) { return 'background-image:linear-gradient(135deg,' + p.fond[0] + ',' + p.fond[1] + ')'; }
 function enChoix() { return NET.presents().some(function (j) { return !j.avatar; }); }
 
-function dessiner() { document.getElementById('radio').classList.toggle('droite', etat === 'resultats' || etat === 'podium');
+function dessiner() { var rc = $('radio').classList; rc.toggle('droite', etat !== 'accueil' && etat !== 'course'); rc.toggle('releve', etat === 'charge');
   var gal = etat === 'accueil' && enChoix();
   document.body.className = etat === 'course' && !pause ? '' : 'menu e-' + (gal ? 'galerie' : etat);
   var h = '', E = $('ecran'); ELEMENTS = [];
@@ -75,9 +75,9 @@ function dessiner() { document.getElementById('radio').classList.toggle('droite'
     h += '<div class="bornes">' + COUPES[cp].c.map(function (i, n) { return borneCircuit(CIRCUITS[i], i, ch, n); }).join('') + '</div><div class="reglages trois">' + ['tours', 'aide', 'ordi', 'niveau', 'meteo', 'boss'].map(option).join('') + '</div><div class="pied">' + bouton('go', ch ? 'Lancer le championnat' : 'Démarrer la course') + bouton('retour', 'Retour') +
       '<span class="aide">' + NET.presents().length + ' joueur' + (NET.presents().length > 1 ? 's' : '') + '</span></div>';
   } else if (etat === 'musique') h = ecranMusique(bouton);
-  else if (etat === 'reglages') h = '<h2>Réglages</h2><div class="reglages un">' + ['volMusique', 'volRadio', 'volume', 'sens', 'qualite'].map(option).join('') + '</div><div class="pied">' + bouton('retour', 'Retour') + '</div>';
+  else if (etat === 'reglages') h = '<h2>Réglages</h2><div class="reglages un">' + ['volMusique', 'volRadio', 'volume', 'sens', 'qualite'].map(option).join('') + '</div><div class="pied">' + bouton('retour', 'Retour') + (CHG.duree ? '<span class="aide">Dernier chargement : ' + (CHG.duree[0] / 1000).toFixed(1).replace('.', ',') + ' s, dont décor ' + (CHG.duree[1] / 1000).toFixed(1).replace('.', ',') + ' s</span>' : '') + '</div>';
   else if (etat === 'charge') {
-    var c = CIRCUITS[reglage.enCours]; h = '<div class="charge"><div class="equipe" style="--h:' + Math.min(14, (86 / Math.max(1, (reglage.equipe || []).length) + 2.4) / 1.36).toFixed(1) + 'rem">' + (reglage.equipe || []).map(function (p) { return sticker(p.perso.id); }).join('') + '</div><h2>' + c.nom + '</h2><p>' + (camp ? COUPES[camp.coupe].nom + ', course ' + (camp.etape + 1) + ' sur 5 : ' : '') + c.resume + '</p><p class="temps">' + (TEMPS[reglage.duJour] || '') + '</p><div class="barre"><i id="barre"></i></div></div>';
+    var c = CIRCUITS[reglage.enCours]; h = '<div class="charge"><div class="equipe" style="--h:' + Math.min(14, (86 / Math.max(1, (reglage.equipe || []).length) + 2.4) / 1.36).toFixed(1) + 'rem">' + (reglage.equipe || []).map(function (p) { return sticker(p.perso.id); }).join('') + '</div><h2>' + c.nom + '</h2><p>' + (camp ? COUPES[camp.coupe].nom + ', course ' + (camp.etape + 1) + ' sur 5 : ' : '') + c.resume + '</p><p class="temps">' + (TEMPS[reglage.duJour] || '') + '</p><p class="etape"><i class="roue"></i><span id="etape">Construction du décor</span></p><div class="barre"><i id="barre"></i></div></div>';
   } else if (etat === 'course' && pause) {
     h = '<div class="pause"><h2>Pause</h2><p>' + (reglage.motif ? esc(reglage.motif) : 'La course est arrêtée pour tout le monde.') + '</p><div class="choix">' + bouton('reprendre', 'Reprendre') + option('musique') + bouton('recommencer', 'Recommencer la course') + bouton('quitter', 'Quitter vers le menu') + '</div></div><div class="petitqr">' + borneQR() + '</div>';
   } else if (etat === 'resultats') h = ecranResultats(bouton);
@@ -183,7 +183,7 @@ function changer(k, s, boucle) {
 }
 function sauver() { ecrireStock('ra_reglages', { tours: reglage.tours, ordi: reglage.ordi, niveau: reglage.niveau, aide: reglage.aide, qualite: reglage.qualite, sens: reglage.sens, volume: reglage.volume, volMusique: reglage.volMusique, musique: reglage.musique, circuit: reglage.circuit, coupe: reglage.coupe, meteo: reglage.meteo, boss: reglage.boss, volRadio: reglage.volRadio }); }
 function agir(id) {
-  if (id === 'unique' || id === 'champ') { camp = null; finCourse(); aller(id); }
+  if (id === 'unique' || id === 'champ') { camp = null; if (etat !== 'accueil') RADIO.taire(); finCourse(); aller(id); }
   else if (id === 'reglages') aller('reglages');
   else if (id === 'musique') { aller('musique'); focus = ordreMorceau(reglage.musique); viser(); ecouter(); }
   else if (id === 'retour') { if (etat === 'musique') SON.musique(reglage.musique); aller('accueil'); }
@@ -193,9 +193,9 @@ function agir(id) {
     if (etat === 'champ') camp = { etape: 0, coupe: reglage.coupe, points: {}, pilotes: pil };
     sauver(); lancer(camp ? COUPES[camp.coupe].c[0] : reglage.circuit, pil);
   } else if (id === 'reprendre') { pause = false; reglage.motif = ''; dernier = 0; dessiner(); direEcran(); }
-  else if (id === 'recommencer') { pause = false; reglage.motif = ''; lancer(reglage.enCours, camp ? camp.pilotes : engages()); }
+  else if (id === 'recommencer') { if (etat === 'course') CHG.prevu = { i: reglage.enCours, choix: reglage.meteo, met: reglage.duJour }; pause = false; reglage.motif = ''; lancer(reglage.enCours, camp ? camp.pilotes : engages()); }
   else if (id === 'suivante') { if (camp.etape < 4) { camp.etape++; lancer(COUPES[camp.coupe].c[camp.etape], camp.pilotes); } else { classerChampionnat(); PHOTO.souvenir(camp.classement.map(function (r) { return { nom: r.nom, perso: r.perso, c: r.c, info: r.total + ' points' }; }), COUPES[camp.coupe].nom, 'Championnat, ' + PHOTO.jour()); RADIO.dire('podium', 3, 6); SON.effet('arrivee'); aller('podium'); var ch = persoDe(camp.classement[0].perso); setTimeout(function () { SON.cri(ch.voix); }, 900); } }
-  else if (id === 'quitter') { pause = false; reglage.motif = ''; camp = null; finCourse(); aller('accueil'); }
+  else if (id === 'quitter') { pause = false; reglage.motif = ''; camp = null; RADIO.taire(); finCourse(); aller('accueil'); }
 }
 function engages() {
   NET.presents().forEach(function (j) { if (!j.avatar) NET.choisir(j, NET.libre()); });
@@ -282,63 +282,71 @@ function initRendu() {
   $('vue').addEventListener('webglcontextlost', function (e) { e.preventDefault(); setTimeout(function () { location.reload(); }, 400); });
   return true;
 }
-function vider() {
-  guidons.forEach(function (g) { scG.remove(g.g); g.liberer(); }); guidons = []; corps = [];
-  if (monde) monde.liberer(); jetables.forEach(function (x) { x.dispose(); }); jetables = []; monde = null; circuitCharge = -1;
-}
-function charger(i, fini, meteo) {
-  enCharge = true; vider();
-  var M = new Monde(TRACES[i], meteo), E = M.etapes(), n = 0, jeton = ++chargement;
-  (function suite() {
-    if (jeton !== chargement) { M.liberer(); return; } // un autre circuit a été demandé entre-temps
-    if (n < E.length) { E[n++](); var b = $('barre'); if (b) b.style.width = (n / (E.length + 1) * 100) + '%'; setTimeout(suite, 20); return; }
-    monde = M; circuitCharge = i; mats = MOTO.materiaux(M.th, jetables, M.texCiel, TEXV); enCharge = false; if (fini) fini();
-  })();
-}
-var mats = null, chargement = 0;
+var mats = null, jetCourse = [];
 
 function lancer(i, pilotes) {
-  finCourse(); reglage.enCours = i; reglage.equipe = pilotes; reglage.cliche = null; var met = reglage.duJour = meteoDe(reglage.meteo, CIRCUITS[i].theme, Math.random); etat = 'charge'; dessiner(); SON.init(); RADIO.ouvrir(); RADIO.preparer(CIRCUITS[i], met); SON.musique(reglage.musique, AUTO.test(reglage.musique));
+  var met = tirer(i), t0 = performance.now(); CHG.prevu = null; CHG.x = 0; CHG.pannes = []; if (CHG.arreter) CHG.arreter();
+  finCourse(); reglage.enCours = i; reglage.equipe = pilotes; reglage.cliche = null; reglage.duJour = met; etat = 'charge'; dessiner(); SON.init(); RADIO.ouvrir(); RADIO.preparer(CIRCUITS[i], met); SON.musique(reglage.musique, AUTO.test(reglage.musique));
   pilotes.forEach(function (p) { if (p.j) p.j.enCourse = true; });
   NET.presents().forEach(function (j) { NET.envoyer(j, { t: 'ecran', e: pilotes.some(function (p) { return p.j === j; }) ? 'charge' : 'attente' }); });
-  setTimeout(function () {
-    charger(i, function () {
-      var n = pilotes.length, grille = pilotes.slice();
-      if (camp && camp.etape > 0) grille.sort(function (a, b) { return (camp.points[a.cle] || 0) - (camp.points[b.cle] || 0); }); // le dernier du championnat part devant
-      else for (var q = n - 1; q > 0; q--) { var z = Math.floor(Math.random() * (q + 1)), t = grille[q]; grille[q] = grille[z]; grille[z] = t; }
-      course = new Course(TRACES[i], grille, { tours: reglage.tours, aide: reglage.aide, niveau: NIVEAUX[reglage.niveau], meteo: met }); if (reglage.boss === 'non') course.boss.etat = 'fini'; monde.objMares = monde.poserMares(course.mares); PHOTO.vider();
-      course.motos.forEach(function (m) { if (m.pilote.j && !m.pilote.j.la) m.absent = true; });
-      preparerVues(); prechauffer(); feux = 0; reste = 0; dernier = 0; pause = false; etat = 'course'; dessiner(); direEcran();
-      NET.tous({ t: 'calibrer' }); SON.init(); SON.reprendre();
-      SON.course(true); SON.ambiance(met); setTimeout(annoncer, 700);
-      SON.moteurs(vues.map(function (v) { return vues.length === 1 ? 0 : v.pan; }));
-    }, met);
-  }, 60);
+  setTimeout(function () { charger(i, met, function () { preparerCourse(i, pilotes, met, t0); }, true); }, 60);
 }
+function preparerCourse(i, pilotes, met, t0) { // le décor est prêt : pilotes, motos, obstacles, puis carte graphique
+  var t1 = performance.now(), avant = CHG.pannes.length; if (!monde.base || avant > 3) { renoncer(); return; } enCharge = true; $('hud').style.visibility = 'hidden'; avancer(0.55, 'Préparation des motos');
+  var E = [function () {
+    var n = pilotes.length, grille = pilotes.slice();
+    if (camp && camp.etape > 0) grille.sort(function (a, b) { return (camp.points[a.cle] || 0) - (camp.points[b.cle] || 0); }); // le dernier du championnat part devant
+    else for (var q = n - 1; q > 0; q--) { var z = Math.floor(Math.random() * (q + 1)), t = grille[q]; grille[q] = grille[z]; grille[z] = t; }
+    course = new Course(TRACES[i], grille, { tours: reglage.tours, aide: reglage.aide, niveau: NIVEAUX[reglage.niveau], meteo: met }); if (reglage.boss === 'non') course.boss.etat = 'fini'; monde.objMares = monde.poserMares(course.mares); PHOTO.vider();
+    course.motos.forEach(function (m) { if (m.pilote.j && !m.pilote.j.la) m.absent = true; });
+    preparerVues().concat(function () { avancer(0, 'Derniers réglages'); chauffer().forEach(function (f) { E.push(f); }); }).forEach(function (f) { E.push(f); });
+  }], jeton = ++chargement;
+  enchainer(E, { jeton: jeton, pas: function (n, t) { avancer(0.55 + 0.45 * n / Math.max(t, 34)); }, fini: function () {
+    enCharge = false; $('hud').style.visibility = ''; if (CHG.pannes.length > avant || !vues.length) { renoncer(); return; }
+    CHG.duree = [performance.now() - t0, t1 - t0]; vues.forEach(function (v) { CHAUFFE.forEach(function (k) { v.el[k].classList.add('chauffe'); }); if (v.moto.pilote.j && !v.moto.pilote.j.la) { v.moto.absent = true; v.el.absent.classList.add('on'); } }); setTimeout(function () { vues.forEach(function (v) { CHAUFFE.forEach(function (k) { v.el[k].classList.remove('chauffe'); }); }); }, 700);
+    feux = 0; reste = 0; dernier = 0; pause = false; etat = 'course'; dessiner(); direEcran();
+    NET.tous({ t: 'calibrer' }); SON.init(); SON.reprendre();
+    SON.course(true); SON.ambiance(met); setTimeout(annoncer, 700);
+    SON.moteurs(vues.map(function (v) { return vues.length === 1 ? 0 : v.pan; }));
+    if (CHG.pannes.length) informer('Décor incomplet : ' + CHG.pannes[0]);
+  } });
+}
+var CHAUFFE = ['feu', 'vitesse', 'lent', 'glu', 'boue', 'brume'];
+function renoncer() { var p = CHG.pannes[0] || 'erreur inconnue'; $('hud').style.visibility = ''; camp = null; finCourse(); vider(); aller('accueil'); informer('Chargement impossible : ' + p); charger(0, 'beau'); }
 function taireMoteurs() { SON.moteurs([]); }
-function finCourse() { SON.course(false); SON.ambiance(''); if (PHOTO.enCours()) { var ci = $('cine'); if (ci) ci.parentNode.removeChild(ci); $('hud').style.display = ''; PHOTO.vider(); } if (monde && monde.objMares) { monde.scene.remove(monde.objMares); monde.objMares = null; } if (monde && monde.boss) { monde.boss.g.visible = false; monde.boss.tirs.forEach(function (t) { t[0].visible = t[1].visible = false; }); } $('disque').classList.remove('on'); if (course) course.motos.forEach(function (m) { if (m.pilote.j) m.pilote.j.enCourse = false; }); course = null; $('hud').innerHTML = ''; vues = []; taireMoteurs(); corps.forEach(function (c) { if (monde) monde.scene.remove(c.g, c.ombre); if (c.phare) monde.scene.remove(c.phare); }); corps = []; guidons.forEach(function (g) { scG.remove(g.g); g.liberer(); }); guidons = []; EFX.retirer(); if (monde && monde.objBonus) { monde.objBonus.concat(monde.objFlaques, monde.objObst, monde.objRampes, monde.objMissiles).forEach(function (o) { monde.scene.remove(o); }); monde.objBonus = null; } }
+function finCourse() { SON.course(false); SON.ambiance(''); if (PHOTO.enCours()) { var ci = $('cine'); if (ci) ci.parentNode.removeChild(ci); $('hud').style.display = ''; PHOTO.vider(); } if (monde && monde.objMares) { monde.scene.remove(monde.objMares); monde.objMares = null; } if (monde && monde.paravents) monde.paravents.forEach(function (q) { q.t = -99; q.g.visible = true; }); if (monde && monde.boss) { monde.boss.g.visible = false; monde.boss.haut = 0; monde.boss.tirs.forEach(function (t) { t[0].visible = t[1].visible = false; }); } $('disque').classList.remove('on'); if (course) course.motos.forEach(function (m) { if (m.pilote.j) m.pilote.j.enCourse = false; }); course = null; $('hud').innerHTML = ''; vues = []; taireMoteurs(); corps.forEach(function (c) { if (monde) monde.scene.remove(c.g, c.ombre); if (c.phare) monde.scene.remove(c.phare); }); corps = []; guidons.forEach(function (g) { scG.remove(g.g); g.liberer(); }); guidons = []; EFX.retirer(); if (monde && monde.objBonus) { monde.objBonus.concat(monde.objFlaques, monde.objObst, monde.objRampes || [], monde.objMissiles || []).forEach(function (o) { monde.scene.remove(o); }); monde.objBonus = monde.objRampes = monde.objMissiles = null; } jeter(jetCourse); if (monde && monde.base) jeter2(monde); }
+function jeter2(M) { M.jetables.splice(M.base).forEach(function (x) { x.dispose(); }); } // objets propres à la course finie ; le décor reste prêt pour la suivante
 
 function preparerVues() {
   var H = $('hud'), hum = course.motos.filter(function (m) { return m.humain; }).sort(function (a, b) { return a.pilote.j.num - b.pilote.j.num; }), n = hum.length;
   var R = { 1: [[0, 0, 1, 1, 0]], 2: [[0, 0, 1, 0.5, -0.35], [0, 0.5, 1, 0.5, 0.35]], 3: [[0, 0, 0.5, 0.5, -0.6], [0.5, 0, 0.5, 0.5, 0.6], [0, 0.5, 0.5, 0.5, -0.6]], 4: [[0, 0, 0.5, 0.5, -0.6], [0.5, 0, 0.5, 0.5, 0.6], [0, 0.5, 0.5, 0.5, -0.6], [0.5, 0.5, 0.5, 0.5, 0.6]] }[n];
-  H.innerHTML = ''; H.style.setProperty('--e', n === 1 ? 1.12 : n === 2 ? 0.84 : 0.8); vues = [];
-  // Motos vues de l'extérieur
-  corps = course.motos.map(function (m) {
-    var geo = MOTO.modele(m.pilote.perso), me = new THREE.Group(), co = new THREE.Mesh(geo.corps, mats.moto), en = new THREE.Mesh(geo.encre, mats.encre), g = new THREE.Group(), pv = new THREE.Group(), fig = new THREE.Group(), et = MOTO.etiquette(m.pilote.nom, m.pilote.perso, IMAGES.visages), sm = new THREE.SpriteMaterial({ map: et, transparent: true, depthWrite: false, fog: false }), sp = new THREE.Sprite(sm), id = m.pilote.perso.id;
-    me.add(co, en); jetables.push(geo.corps, geo.encre, et, sm);
-    if (id !== 'kong' && id !== 'reynard') { var eg = MOTO.ecusson(m.pilote.perso), ec = new THREE.Mesh(eg, mats.dos); ec.position.set(0, 1.2, id === 'barnabe' ? 0.45 : 0.42); ec.rotation.x = -0.3; me.add(ec); jetables.push(eg); }
-    var vo = monde.creerVoile(m.pilote.perso); vo.position.set(0, 0.1, -0.05); vo.rotation.x = 0.3; var al = null; if (m.pilote.perso.id === 'raptor') { al = monde.creerAiles(m.pilote.perso); al.position.set(0, 0.35, 0.1); fig.add(al); } fig.position.y = 0.95; pv.position.set(0, -0.95, 0.66); me.position.z = -0.66; pv.add(me); fig.add(pv, vo); g.add(fig); g.rotation.order = 'YXZ'; monde.scene.add(g); sp.renderOrder = 8; g.add(sp);
+  H.innerHTML = ''; H.style.setProperty('--e', n === 1 ? 1.12 : n === 2 ? 0.84 : 0.8); vues = []; corps = [];
+  var E = course.motos.map(function (m, i) { return function () { corps[i] = creerCorps(m.pilote, jetCourse); }; }); // motos vues de l'extérieur, une par étape
+  E.push(function () { monde.objBonus = course.bonus.map(monde.creerBonus); monde.objFlaques = []; monde.objObst = course.obstacles.map(monde.creerObstacle); }, function () { monde.objRampes = course.rampes.map(monde.creerRampe); monde.objMissiles = [0, 1, 2, 3].map(monde.creerMissile); }, function () { EFX.installer(monde); });
+  hum.forEach(function (m, i) { E.push(function () { creerVue(m, i, n, R[i], H); }); });
+  E.push(function () { finirVues(n, H); });
+  return E;
+}
+function creerCorps(pil, jet) {
+    var geo = MOTO.modele(pil.perso), me = new THREE.Group(), co = new THREE.Mesh(geo.corps, mats.moto), en = new THREE.Mesh(geo.encre, mats.encre), g = new THREE.Group(), pv = new THREE.Group(), fig = new THREE.Group(), et = MOTO.etiquette(pil.nom, pil.perso, IMAGES.visages), sm = new THREE.SpriteMaterial({ map: et, transparent: true, depthWrite: false, fog: false }), sp = new THREE.Sprite(sm), id = pil.perso.id;
+    me.add(co, en); jet.push(et, sm);
+    if (id !== 'kong' && id !== 'reynard') { var eg = MOTO.ecusson(pil.perso), ec = new THREE.Mesh(eg, mats.dos); ec.position.set(0, 1.2, id === 'barnabe' ? 0.45 : 0.42); ec.rotation.x = -0.3; me.add(ec); jet.push(eg); }
+    var vo = monde.creerVoile(pil.perso); vo.position.set(0, 0.1, -0.05); vo.rotation.x = 0.3; var al = null; if (id === 'raptor') { al = monde.creerAiles(pil.perso); al.position.set(0, 0.35, 0.1); fig.add(al); } fig.position.y = 0.95; pv.position.set(0, -0.95, 0.66); me.position.z = -0.66; pv.add(me); fig.add(pv, vo); g.add(fig); g.rotation.order = 'YXZ'; monde.scene.add(g); sp.renderOrder = 8; g.add(sp);
     return { g: g, pv: pv, fig: fig, me: me, voile: vo, ailes: al, encre: en, sp: sp, ombre: monde.creerOmbre(), phare: monde.creerPhare ? monde.creerPhare() : null };
-  });
-  monde.objBonus = course.bonus.map(monde.creerBonus); monde.objFlaques = []; monde.objObst = course.obstacles.map(monde.creerObstacle); monde.objRampes = course.rampes.map(monde.creerRampe); monde.objMissiles = [0, 1, 2, 3].map(monde.creerMissile); EFX.installer(monde);
-  hum.forEach(function (m, i) {
-    var r = R[i], e = document.createElement('div'); e.className = 'vue'; e.style.cssText = 'left:' + r[0] * 100 + '%;top:' + r[1] * 100 + '%;width:' + r[2] * 100 + '%;height:' + r[3] * 100 + '%;--c:' + m.pilote.c;
+}
+function creerGuidon(perso) {
+  var g = new MOTO.Guidon(mats, perso), ai = monde.creerVoile(perso); ai.position.set(0, -0.36, 0.02); ai.scale.setScalar(0.62); scG.add(g.g); g.g.add(ai); g.voile = ai;
+  if (perso.id === 'raptor') { g.ailes = monde.creerAiles(perso); g.ailes.position.set(0, -0.05, -0.05); g.ailes.scale.setScalar(0.62); g.g.add(g.ailes); } return g;
+}
+function creerVue(m, i, n, r, H) {
+    var e = document.createElement('div'); e.className = 'vue'; e.style.cssText = 'left:' + r[0] * 100 + '%;top:' + r[1] * 100 + '%;width:' + r[2] * 100 + '%;height:' + r[3] * 100 + '%;--c:' + m.pilote.c;
     e.innerHTML = '<div class="garde"></div><div class="vitesse"></div><div class="feu"></div><div class="lent"></div><div class="glu"></div><div class="boue"></div><div class="brume"></div><div class="aura"></div><div class="alerte"><b>' + icone('missile') + '<span>Missile !</span></b></div><div class="fxs"></div><div class="rang"><span class="n"></span><span class="s"></span></div><div class="qui">' + visage(m.pilote.perso.id) + '<span>' + esc(m.pilote.nom) + '</span></div><div class="pouv"><i></i>' + icone('pouvoir') + '<em>' + POUVOIRS[m.pilote.perso.id].nom + '</em></div><div class="chrono"><span class="tr"></span><small class="tp"></small></div><div class="objet vide"></div><div class="boucl"></div><div class="leve">Cabre ! Lève le téléphone</div><div class="msg"></div><div class="noir"></div><div class="eclair"></div><div class="absent"><span>Téléphone déconnecté<br>Rescannez le QR code (touche Retour)</span></div>';
     H.appendChild(e); var el = { fx: e.querySelector('.fxs') }; ['garde', 'vitesse', 'feu', 'lent', 'glu', 'brume', 'boue', 'alerte', 'aura', 'pouv', 'rang', 'chrono', 'objet', 'boucl', 'leve', 'msg', 'noir', 'eclair', 'absent'].forEach(function (k) { el[k] = e.querySelector('.' + k); });
     el.n = e.querySelector('.n'); el.s = e.querySelector('.s'); el.tr = e.querySelector('.tr'); el.tp = e.querySelector('.tp'); el.boue.style.backgroundImage = imgBoue(i); el.vitesse.style.backgroundImage = imgVitesse(); el.feu.style.backgroundImage = EFX.brasier(); el.glu.style.backgroundImage = EFX.glu(); el.brume.innerHTML = EFX.brume();
-    var g = new MOTO.Guidon(mats, m.pilote.perso), ai = monde.creerVoile(m.pilote.perso); ai.position.set(0, -0.36, 0.02); ai.scale.setScalar(0.62); scG.add(g.g); g.g.add(ai); g.voile = ai; if (m.pilote.perso.id === 'raptor') { g.ailes = monde.creerAiles(m.pilote.perso); g.ailes.position.set(0, -0.05, -0.05); g.ailes.scale.setScalar(0.62); g.g.add(g.ailes); } guidons.push(g);
+    var g = creerGuidon(m.pilote.perso); guidons.push(g);
     vues.push({ moto: m, r: r, el: el, g: g, pan: r[4], ech: n === 1 ? 1.12 : n === 2 ? 0.84 : 0.8, tangue: 0, cache: {}, msgT: 0, ralenti: 0, fov: 60, sec: 0, cpt: i * 0.03 }); if (m.absent) el.absent.classList.add('on');
-  });
+}
+function finirVues(n, H) {
   function trait(l, t, w, h) { var d = document.createElement('div'); d.className = 'trait'; d.style.cssText = 'left:' + l + ';top:' + t + ';width:' + w + ';height:' + h; H.appendChild(d); }
   if (n > 1) trait('0', 'calc(50% - .2rem)', '100%', '.4rem'); if (n > 2) trait('calc(50% - .2rem)', '0', '.4rem', '100%');
   // Plan du circuit
@@ -348,14 +356,6 @@ function preparerVues() {
   carte.style.width = carte.style.height = ta + 'rem'; carteListe = cl ? cl.querySelector('ol') : null; prepCarte();
   var f = document.createElement('div'); f.className = 'feux'; f.id = 'feux'; f.innerHTML = '<i></i><i></i><i></i>'; H.appendChild(f);
   var z = document.createElement('div'); z.className = 'fin60'; z.id = 'fin60'; z.style.display = 'none'; H.appendChild(z);
-}
-// Tout est envoyé une fois à la carte graphique avant le départ : plus d'arrêt quand un décor apparaît ou quand la vue se retourne
-function prechauffer() {
-  var L = []; monde.scene.traverse(function (o) { L.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  guidons.forEach(function (g) { g.g.traverse(function (o) { L.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); });
-  EFX.chauffer(true); cam.position.set(0, 60, 0); cam.updateProjectionMatrix(); RENDU.setViewport(0, 0, 64, 36); RENDU.setScissor(0, 0, 64, 36); RENDU.setScissorTest(true); RENDU.render(monde.scene, cam); RENDU.render(scG, camG); EFX.chauffer(false);
-  L.forEach(function (x) { x[0].visible = x[1]; x[0].frustumCulled = x[2]; });
-  vues.forEach(function (v) { ['feu', 'vitesse', 'lent', 'glu', 'boue', 'brume'].forEach(function (k) { v.el[k].classList.add('chauffe'); }); }); setTimeout(function () { vues.forEach(function (v) { ['feu', 'vitesse', 'lent', 'glu', 'boue', 'brume'].forEach(function (k) { v.el[k].classList.remove('chauffe'); }); }); }, 700);
 }
 var carte = null, carteFond = null, carteListe = null, carteT = 0, imgs = {};
 function prepCarte() {
@@ -578,7 +578,7 @@ function image(t) {
   requestAnimationFrame(image);
   if (!dernier) { dernier = t; return; }
   var ms = t - dernier, dt = Math.min(0.1, ms / 1000); dernier = t;
-  if (!RENDU || enCharge || !monde) return;
+  if (!RENDU || enCharge || !monde) { if (!pause) RADIO.maj(dt); return; }
   avancerImage(dt); if (etat === 'course' && !pause) QUAL.mesurer(ms);
 }
 function avancerImage(dt) {
@@ -620,7 +620,7 @@ function lireInfo() {
   Promise.all(pol).catch(function () {}).then(function () {
     if (!initRendu()) { informer("Cette TV ne sait pas afficher la 3D (WebGL 2). Mettez à jour Android System WebView."); return; }
     TEXV = TEX.texture(IMAGES.visages || TEX.toile(4, 4));
-    if (!window.ESSAI) { charger(reglage.circuit); requestAnimationFrame(image); }
+    if (!window.ESSAI) { charger(reglage.circuit, tirer(reglage.circuit)); requestAnimationFrame(image); setInterval(anticiper, 300); }
   });
   addEventListener('resize', function () { QUAL.appliquer(); });
 })();

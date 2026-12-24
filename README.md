@@ -153,6 +153,8 @@ Télécommande : flèches, OK, Retour. Le téléphone du premier joueur connect�
 | L'écran du téléphone s'éteint | Couper l'économiseur de batterie, ou allonger le délai de mise en veille |
 | Direction trop vive ou trop molle | Réglages > Sensibilité du guidon |
 | Image saccadée | Réglages > Qualité d'image > Fluide |
+| Chargement long | Attendre une seconde ou deux sur le circuit choisi : il se prépare déjà en arrière-plan. **Réglages** affiche la durée du dernier chargement |
+| Message « Chargement impossible » ou « Décor incomplet » | Noter le texte affiché après les deux-points : il désigne l'étape en panne |
 | Écran sans 3D | Mettre à jour Android System WebView sur la TV |
 
 ## Où modifier
@@ -175,6 +177,7 @@ Tout est dans `app/src/main/assets`.
 | `tv/bike.js` | Guidon et motos |
 | `tv/audio.js` | Liste des morceaux (`MORCEAUX`), cris, sons des bonus et des chocs (`FX`), klaxons (`KLAXONS`) |
 | `tv/fx.js` | Effets spéciaux : particules et animations par joueur |
+| `tv/chargement.js` | Chargement par étapes, préparation du circuit suivant pendant les menus, carte graphique |
 | `tv/main.js`, `tv/tv.css` | Menus, écran partagé, affichage |
 | `pad/` | Manette et galerie sur téléphone ; motifs de vibration dans `SENS` (`pad.js`) |
 | `lib/avatars`, `lib/musique`, `lib/radio` | Images des pilotes, morceaux et pochettes, répliques de l'animateur |

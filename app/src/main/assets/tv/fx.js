@@ -57,10 +57,14 @@ var EFX = (function () {
     [[TEX.ENCRE, 7], ['#ff8fd0', 0], ['#ffc4e6', -7]].forEach(function (s, k) { var h = hasard(9), i; g.fillStyle = g.strokeStyle = s[0]; [0, 1].forEach(function (bas) { for (i = 0; i < 17; i++) { var x = i * 30 + (h() - 0.5) * 16, l = (bas ? 26 : 22) + h() * h() * 74, r = 9 + h() * 9, y = bas ? 270 : 0, d = bas ? -1 : 1; if (k === 2) { g.globalAlpha = 0.8; r *= 0.42; x -= 4; l *= 0.8; } g.beginPath(); g.moveTo(x - 24 - s[1], y - d * 12); g.quadraticCurveTo(x - r - s[1], y + d * 6, x - r - s[1], y + d * l); g.arc(x, y + d * l, Math.max(1, r + s[1]), Math.PI, 0, bas === 0); g.quadraticCurveTo(x + r + s[1], y + d * 6, x + 24 + s[1], y - d * 12); g.closePath(); if (k !== 2 || i % 2) g.fill(); } }); g.globalAlpha = 1; });
     return img.glu = urlDe(c);
   }
+  function dessins() { // images dessinées une fois pour toutes, une par étape
+    var L = Object.keys(COUL).map(function (k) { return function () { rayons(COUL[k]); }; }); return L.concat([brasier, glu, function () { tourbillon('#ff5fa2', '#ffcf3f'); }, function () { tourbillon('#5a2f9a', '#19c0c9'); }, function () { volute(0); }, function () { volute(1); }, function () { volute(2); }, menues]);
+  }
+  function menues() {
+    image('etoile', '#ffcf2e', 72); image('etoile', '#ff8fc4', 72); image('eclat', '#8fe0ff', 72); image('bulle', '#8fe0ff', 256); image('tache', '#7a4a24', 160); image('tache', '#6a35b8', 160); image('bouffee', '#e8e4f0', 128); image('bulle', '#ff8fd0', 256); image('anneau', '#ffffff', 128); image('confetti', '#ffcf2e', 72);
+  }
   function preparer() { // tout est dessiné pendant le chargement, rien en pleine course
-    Object.keys(COUL).forEach(function (k) { rayons(COUL[k]); }); brasier(); tourbillon('#ff5fa2', '#ffcf3f'); tourbillon('#5a2f9a', '#19c0c9');
-    image('etoile', '#ffcf2e', 72); image('etoile', '#ff8fc4', 72); image('eclat', '#8fe0ff', 72); image('bulle', '#8fe0ff', 256); image('tache', '#7a4a24', 160); image('tache', '#6a35b8', 160); image('bouffee', '#e8e4f0', 128); image('bulle', '#ff8fd0', 256); image('anneau', '#ffffff', 128); image('confetti', '#ffcf2e', 72); glu(); volute(0); volute(1); volute(2);
-    if (atlas) return;
+    dessins().forEach(function (f) { f(); }); if (atlas) return;
     var c = TEX.toile(CEL * 4, CEL * 4), g = c.getContext('2d'); FORMES.forEach(function (k, i) { g.save(); g.translate(i % 4 * CEL, Math.floor(i / 4) * CEL); forme(g, k, CEL); g.restore(); });
     atlas = TEX.texture(c);
     [['tortue', 'frein'], ['boule', 'boue'], ['huile', 'huile'], ['boulegum', 'gomme']].forEach(function (o) { var i = new Image(), n = FORMES.indexOf(o[0]); i.onload = function () { g.drawImage(i, n % 4 * CEL + 8, Math.floor(n / 4) * CEL + 8, CEL - 16, CEL - 16); atlas.needsUpdate = true; }; i.src = 'data:image/svg+xml,' + encodeURIComponent(icone(o[1]).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" ')); });
@@ -206,5 +210,5 @@ var EFX = (function () {
   function etourdi(v, ms) { var h = '', i; for (i = 0; i < 5; i++) h += '<u style="animation-delay:' + (-i * 0.2) + 's;background-image:' + image('etoile', i % 2 ? '#ff8fc4' : '#ffcf2e', 72) + '"></u>'; poserEl(v, 'etourdi', '', h, ms); }
   function taches(v, im, n, ms) { var h = '', i; for (i = 0; i < n; i++) { var c = al(9, 17); h += '<u style="left:' + (i % 2 ? al(58, 88) : al(2, 32)).toFixed(0) + '%;top:' + al(6, 62).toFixed(0) + '%;width:' + c.toFixed(1) + 'rem;height:' + c.toFixed(1) + 'rem;animation-delay:' + (i * 0.07).toFixed(2) + 's;animation-duration:' + (ms - 500) + 'ms;background-image:' + im + '"></u>'; } poserEl(v, 'taches', '', h, ms); }
   function chauffer(on) { if (!mesh) return; if (on) quad(0, 0, 0, 0.01, 0, 0, [1, 1, 1], 0.01); mesh.geometry.setDrawRange(0, on ? 6 : 0); nQ = 0; }
-  return { url: urlDe, chauffer: chauffer, installer: installer, retirer: retirer, maj: maj, decor: decor, ecran: ecran, brasier: brasier, glu: glu, brume: brume, nb: function () { return nQ; } };
+  return { url: urlDe, dessins: dessins, chauffer: chauffer, installer: installer, retirer: retirer, maj: maj, decor: decor, ecran: ecran, brasier: brasier, glu: glu, brume: brume, nb: function () { return nQ; } };
 })();

@@ -2,24 +2,34 @@
 var TEX = (function () {
   function toile(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
-  // Bruit de valeur, raccordable avec la période "per"
+  // Bruit de valeur, raccordable avec la période "per" (puissance de 2)
   function Bruit(graine) {
     var r = hasard(graine), T = new Float32Array(65536), i;
     for (i = 0; i < 65536; i++) T[i] = r();
-    function at(x, y, per) {
-      if (per) { x = ((x % per) + per) % per; y = ((y % per) + per) % per; }
-      return T[((x & 255) + ((y & 255) << 8)) & 65535];
-    }
-    function n(x, y, per) {
-      var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    function val(x, y, m) { // m : masque de la période
+      var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, x0 = ix & m & 255, x1 = (ix + 1) & m & 255, y0 = (iy & m & 255) << 8, y1 = ((iy + 1) & m & 255) << 8;
       fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-      var a = at(ix, iy, per), b = at(ix + 1, iy, per), c = at(ix, iy + 1, per), d = at(ix + 1, iy + 1, per);
+      var a = T[x0 + y0], b = T[x1 + y0], c = T[x0 + y1], d = T[x1 + y1];
       return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
     }
+    function n(x, y, per) { return val(x, y, per ? per - 1 : 255); }
     n.fbm = function (x, y, oct, per) {
-      var s = 0, a = 0.5, t = 0;
-      for (var o = 0; o < oct; o++) { s += a * n(x, y, per); t += a; a *= 0.5; x *= 2; y *= 2; if (per) per *= 2; }
+      var s = 0, a = 0.5, t = 0, m = per ? per - 1 : 255;
+      for (var o = 0; o < oct; o++) { s += a * val(x, y, m); t += a; a *= 0.5; x *= 2; y *= 2; if (per) m = m * 2 + 1; }
       return s / t;
+    };
+    // Même calcul que fbm(x / div, y / div, oct, per), pour une image entière
+    n.nappe = function (S, div, oct, per) {
+      var R = new Float64Array(S * S), a = 0.5, t = 0, m = per - 1, e = 1, X0 = new Int32Array(S), X1 = new Int32Array(S), F = new Float64Array(S), o, x, y, k;
+      for (o = 0; o < oct; o++) {
+        for (x = 0; x < S; x++) { var u = x / div * e, i = Math.floor(u), f = u - i; X0[x] = i & m & 255; X1[x] = (i + 1) & m & 255; F[x] = f * f * (3 - 2 * f); }
+        for (y = 0, k = 0; y < S; y++) {
+          var v = y / div * e, j = Math.floor(v), g = v - j, y0 = (j & m & 255) << 8, y1 = ((j + 1) & m & 255) << 8; g = g * g * (3 - 2 * g);
+          for (x = 0; x < S; x++, k++) { var A = T[X0[x] + y0], B = T[X1[x] + y0], C = T[X0[x] + y1], D = T[X1[x] + y1], fx = F[x]; R[k] += a * (A + (B - A) * fx + (C - A) * g + (A - B - C + D) * fx * g); }
+        }
+        t += a; a *= 0.5; e *= 2; m = m * 2 + 1;
+      }
+      for (k = 0; k < R.length; k++) R[k] /= t; return R;
     };
     return n;
   }
@@ -53,11 +63,11 @@ var TEX = (function () {
 
   // Chaussée : 1 tuile = toute la largeur x 12,5 m
   function route(th, graine) {
-    var S = 512, n = Bruit(graine), r = hasard(graine + 1), base = hex(th.route.base), i, j;
+    var S = 512, n = Bruit(graine), r = hasard(graine + 1), base = hex(th.route.base), i, j, G = n.nappe(S, 64, 3, 8);
     var c = pixels(S, S, function (x, y, o) {
-      var u = x / S, g = n.fbm(x / 64, y / 64, 3, 8), v = 0.93 + paliers(borner((g - 0.3) * 2.4, 0, 0.999), 3) * 0.13, f = r();
+      var u = x / S, g = G[y * S + x], v = 0.93 + paliers(borner((g - 0.3) * 2.4, 0, 0.999), 3) * 0.13, f = r();
       if (f > 0.991) v += 0.12; else if (f < 0.012) v -= 0.12;
-      var tr = Math.max(0, 1 - Math.abs(u - 0.29) / 0.05) + Math.max(0, 1 - Math.abs(u - 0.71) / 0.05); if (tr > 0.35 + n(x / 14, y / 60, 0) * 0.3) v *= 0.93;
+      var tr = Math.max(0, 1 - Math.abs(u - 0.29) / 0.05) + Math.max(0, 1 - Math.abs(u - 0.71) / 0.05); if (tr > 0.35 && tr > 0.35 + n(x / 14, y / 60, 0) * 0.3) v *= 0.93;
       o[0] = base[0] * v; o[1] = base[1] * v; o[2] = base[2] * v;
     });
     var g = c.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -79,8 +89,8 @@ var TEX = (function () {
       c = pixels(S, S, function (x, y, o) { var q = (Math.floor(x / 128) + Math.floor(y / 128)) % 2, j = x % 128 < 5 || y % 128 < 5, a = j ? A[2] : A[q]; o[0] = a[0]; o[1] = a[1]; o[2] = a[2]; });
       return texture(c, true, true, { aniso: 4 });
     }
-    c = pixels(S, S, function (x, y, o) {
-      var a = n.fbm(x / 64, y / 64, 3, 8), q = a < 0.42 ? 0 : a < 0.56 ? 1 : 2, d = a < 0.42 ? 0.42 - a : a < 0.56 ? Math.min(a - 0.42, 0.56 - a) : a - 0.56, k = A[q], v = d < 0.006 ? 0.93 : 1;
+    var G = n.nappe(S, 64, 3, 8); c = pixels(S, S, function (x, y, o) {
+      var a = G[y * S + x], q = a < 0.42 ? 0 : a < 0.56 ? 1 : 2, d = a < 0.42 ? 0.42 - a : a < 0.56 ? Math.min(a - 0.42, 0.56 - a) : a - 0.56, k = A[q], v = d < 0.006 ? 0.93 : 1;
       o[0] = k[0] * v; o[1] = k[1] * v; o[2] = k[2] * v;
     });
     g = c.getContext('2d'); g.lineCap = 'round';
@@ -89,6 +99,8 @@ var TEX = (function () {
       if (t === 'herbe') { g.strokeStyle = rgb([k[0] * 0.72, k[1] * 0.78, k[2] * 0.6]); g.lineWidth = 3; g.beginPath(); g.moveTo(x - 6, y - 9); g.lineTo(x, y); g.lineTo(x + 1, y - 13); g.moveTo(x, y); g.lineTo(x + 7, y - 9); g.stroke(); if (r() < 0.25) { g.fillStyle = ['#ff6fb1', '#ffffff', '#ffd23a'][i % 3]; for (var q = 0; q < 5; q++) { g.beginPath(); g.arc(x + 22 + Math.cos(q * 1.257) * 5, y + Math.sin(q * 1.257) * 5, 4, 0, 7); g.fill(); } g.fillStyle = '#ff9a24'; g.beginPath(); g.arc(x + 22, y, 3.4, 0, 7); g.fill(); } }
       else if (t === 'feuilles') { g.save(); g.translate(x, y); g.rotate(r() * 6.28); g.fillStyle = ['#ff5f5f', '#ffd23a', '#ff8a2a', '#d8407a', '#7fcf6a'][i % 5]; g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(0, -9, 10, 0); g.quadraticCurveTo(0, 9, -9, 0); g.fill(); g.restore(); }
       else if (t === 'sable') { g.fillStyle = rgb([k[0] * 0.8, k[1] * 0.72, k[2] * 0.74]); g.beginPath(); g.ellipse(x, y, 3 + r() * 8, 2 + r() * 4, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,240,200,0.45)'; g.beginPath(); g.ellipse(x - 1, y - 2, 2 + r() * 4, 1.4, 0, 0, 7); g.fill(); }
+      else if (t === 'cendre') { if (i % 3) { g.fillStyle = 'rgba(42,18,51,0.28)'; g.beginPath(); g.ellipse(x, y, 4 + r() * 9, 3 + r() * 5, r() * 3, 0, 7); g.fill(); g.fillStyle = 'rgba(255,190,150,0.35)'; g.beginPath(); g.ellipse(x - 2, y - 2, 2 + r() * 4, 1.6, 0, 0, 7); g.fill(); } else if (i % 9 === 0) { [[9, 'rgba(42,18,51,0.5)'], [5, '#ff7a2a'], [2, '#ffe04a']].forEach(function (s) { g.strokeStyle = s[1]; g.lineWidth = s[0]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14, y + 9); g.lineTo(x + 24, y + 2); g.lineTo(x + 40, y + 14); g.stroke(); }); } }
+      else if (t === 'lune') { if (i < 60) { var R = 5 + r() * 17; g.fillStyle = 'rgba(80,60,150,0.3)'; g.beginPath(); g.ellipse(x, y, R, R * 0.8, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, R, R * 0.8, 0, 0.3, 2.8); g.stroke(); } else { g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.arc(x, y, 1.4 + r() * 2, 0, 7); g.fill(); } }
       else { g.strokeStyle = 'rgba(150,170,235,0.5)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 8 + r() * 16, 3.5, 5.6); g.stroke(); }
     }
     return texture(c, true, true, { aniso: 4 });
@@ -105,10 +117,10 @@ var TEX = (function () {
 
   // Roches en strates franches, soulignées à l'encre
   function roche(th, graine) {
-    var S = 512, n = Bruit(graine + 31), A = th.roche.map(hex);
+    var S = 512, n = Bruit(graine + 31), A = th.roche.map(hex), G = n.nappe(S, 64, 3, 8);
     return texture(pixels(S, S, function (x, y, o) {
-      var w = n.fbm(x / 64, y / 64, 3, 8), v = y / S, st = v * 10 + (w - 0.5) * 2.2, f = st - Math.floor(st), id = Math.floor(st), c = A[((id % A.length) + A.length) % A.length], l = 1;
-      if (n.fbm(x / 26, y / 110, 2, 0) > 0.56) l = 0.88; if (f < 0.09) l = th.neige ? 0.82 : 0.62; else if (f < 0.24) l = 1.12;
+      var w = G[y * S + x], v = y / S, st = v * 10 + (w - 0.5) * 2.2, f = st - Math.floor(st), id = Math.floor(st), c = A[((id % A.length) + A.length) % A.length], l = 1;
+      if (f < 0.09) l = th.neige ? 0.82 : 0.62; else if (f < 0.24) l = 1.12; else if (n.fbm(x / 26, y / 110, 2, 0) > 0.56) l = 0.88;
       if (th.neige && f > 0.42 + 0.3 * Math.sin(x / S * 6.2832 * 3 + id * 2)) { c = [250, 252, 255]; l = f > 0.93 ? 0.84 : 1; }
       o[0] = Math.min(255, c[0] * l); o[1] = Math.min(255, c[1] * l); o[2] = Math.min(255, c[2] * l);
     }), true, true, { aniso: 2 });
@@ -165,7 +177,8 @@ var TEX = (function () {
     function neon(x0, a, b) { var cx = x0 + 128; function t(f, col, l) { [[l + 12, ENCRE], [l, col], [l * 0.35, '#ffffff']].forEach(function (s) { g.strokeStyle = s[1]; g.lineWidth = s[0]; g.beginPath(); f(); g.stroke(); }); } t(function () { g.moveTo(cx - 14, 505); g.quadraticCurveTo(cx - 22, 320, cx, 160); }, a, 13); [[-108, 66], [-90, -10], [-40, -66], [44, -68], [94, -8], [108, 64]].forEach(function (p) { t(function () { g.moveTo(cx, 158); g.quadraticCurveTo(cx + p[0] * 0.55, 120 + p[1] * 0.4, cx + p[0], 158 + p[1]); }, b, 12); }); }
     function disco(x0) { var cx = x0 + 128, i, j; trait([cx, 508, cx, 260], 16, '#6a5ad0'); encre(function () { g.arc(cx, 170, 98, 0, 7); }, 13, '#8a7ff0'); g.save(); g.beginPath(); g.arc(cx, 170, 96, 0, 7); g.clip(); for (j = -5; j < 6; j++) for (i = -5; i < 6; i++) { g.fillStyle = ['#ffffff', '#ff8fd8', '#7fe8ff', '#c9b8ff', '#ffe27a', '#8f7af0'][Math.floor(r() * 6)]; var k = Math.sqrt(Math.max(0, 1 - Math.pow(j / 5.6, 2))); g.fillRect(cx + i * 19 * k - 8 * k, 170 + j * 18 - 7, 16 * k, 14); } g.restore(); }
     var T = th.arbres;
-    if (T === 'cote') { palmier(0, '#17a88f', '#4fd68a', '#e08a4a'); rond(256, ['#0f8f86', '#25c4a0', '#9cf0b0'], '#c4663a'); glace(512); parasol(768); }
+    if (FLORE[T]) FLORE[T]({ g: g, r: r, encre: encre, boules: boules, trait: trait, yeux: yeux, palmier: palmier, rond: rond, buisson: buisson, etoile: etoile, arrondi: MOTO_arrondi });
+    else if (T === 'cote') { palmier(0, '#17a88f', '#4fd68a', '#e08a4a'); rond(256, ['#0f8f86', '#25c4a0', '#9cf0b0'], '#c4663a'); glace(512); parasol(768); }
     else if (T === 'automne') { rond(0, ['#c9361f', '#ff7a2a', '#ffc14a'], '#7a4a5a'); rond(256, ['#c22a78', '#ff5f9a', '#ffb0cc'], '#7a4a5a'); rond(512, ['#e09a12', '#ffd23a', '#fff08a'], '#7a4a5a'); champignon(768, '#f0353c'); }
     else if (T === 'desert') { cactus(0, ['#0f7f6a', '#1fb88a', '#8ff0b0'], 'lunettes'); buisson(256, ['#8a3fa0', '#c95fc0', '#ffa8e0'], '#ffd23a'); cactus(512, ['#2a8f3a', '#5fc94a', '#c8f08a'], '#ff5fa2'); buisson(768, ['#1a8f86', '#35c9a8', '#a8f5d0'], '#ff5fa2'); }
     else if (T === 'neige') { sapin(0, ['#17a08f', '#1fbf9f'], true); sapin(256, ['#2f7fd0', '#4aa0f0'], false); bonhomme(512, '#e2342b'); bonhomme(768, '#ffc21f'); }
@@ -186,7 +199,12 @@ var TEX = (function () {
         var q = g.createLinearGradient(0, sy - 120, 0, sy + 120); q.addColorStop(0, '#ffe45a'); q.addColorStop(0.5, '#ff7a6a'); q.addColorStop(1, '#ff3fa0'); g.save(); g.beginPath(); g.arc(sx + o, sy, 120, 0, 7); g.clip(); g.fillStyle = q; g.fillRect(sx + o - 130, sy - 130, 260, 260); g.fillStyle = th.ciel.milieu; for (i = 0; i < 7; i++) g.fillRect(sx + o - 130, sy + 2 + i * 17, 260, 3 + i * 1.7); g.restore();
       } else { g.fillStyle = rgb(so, 0.55); g.beginPath(); g.arc(sx + o, sy, 60, 0, 7); g.fill(); g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(sx + o, sy, 44, 0, 7); g.fill(); }
     });
-    if (th.nuit) for (i = 0; i < 420; i++) { var ey = r() * yH * 0.75; g.fillStyle = ['#ffffff', '#ffc8f0', '#a8f0ff'][i % 3]; g.globalAlpha = (1 - ey / yH) * (0.4 + r() * 0.6); g.beginPath(); g.arc(r() * W, ey, 0.8 + r() * 1.6, 0, 7); g.fill(); } g.globalAlpha = 1;
+    if (th.nuit || th.ciel.etoiles) for (i = 0; i < 420; i++) { var ey = r() * yH * 0.75; g.fillStyle = ['#ffffff', '#ffc8f0', '#a8f0ff'][i % 3]; g.globalAlpha = (1 - ey / yH) * (0.4 + r() * 0.6); g.beginPath(); g.arc(r() * W, ey, 0.8 + r() * 1.6, 0, 7); g.fill(); } g.globalAlpha = 1;
+    if (th.ciel.planetes) [[150, 300, 66, '#ff9f5a', '#ffc98a', 1], [520, 336, 30, '#7de85a', '#c8ffb0', 0], [960, 286, 46, '#5fd8e8', '#b8f8ff', 0], [1330, 318, 74, '#ff6fb1', '#ffb0d8', 1], [1760, 300, 36, '#ffe04a', '#fff4a8', 0]].forEach(function (q) { // planètes rieuses
+      var X = q[0], Z = q[1], R = q[2]; function anneau(a, b) { if (!q[5]) return; [[R * 0.3, ENCRE], [R * 0.2, '#ffe27a']].forEach(function (s) { g.strokeStyle = s[1]; g.lineWidth = s[0]; g.beginPath(); g.ellipse(X, Z, R * 1.65, R * 0.46, -0.25, a, b); g.stroke(); }); }
+      anneau(3.14, 6.29); g.fillStyle = ENCRE; g.beginPath(); g.arc(X, Z, R + 5, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(X, Z, R, 0, 7); g.clip(); g.fillStyle = q[3]; g.fillRect(X - R, Z - R, R * 2, R * 2); g.fillStyle = q[4]; for (i = -2; i < 3; i += 2) g.fillRect(X - R, Z + i * R * 0.33 - R * 0.1, R * 2, R * 0.24); g.fillStyle = 'rgba(40,10,80,0.25)'; g.beginPath(); g.arc(X, Z, R * 1.02, 0, 7); g.arc(X - R * 0.32, Z - R * 0.26, R * 1.02, 0, 7, true); g.fill('evenodd'); g.restore(); anneau(0, 3.14);
+      [-1, 1].forEach(function (s) { g.fillStyle = ENCRE; g.beginPath(); g.ellipse(X + s * R * 0.3, Z - R * 0.12, R * 0.1, R * 0.15, 0, 0, 7); g.fill(); }); g.strokeStyle = ENCRE; g.lineWidth = R * 0.08; g.beginPath(); g.arc(X, Z + R * 0.02, R * 0.26, 0.4, 2.74); g.stroke();
+    });
     // reliefs lointains, silhouettes franches superposées
     function reliefs() {
       th.ciel.reliefs.forEach(function (R, i) {
@@ -270,6 +288,11 @@ var TEX = (function () {
     return texture(c, true, true, { aniso: 4 });
   }
 
+  function lave(graine) { // croûtes sombres sur coulée brillante
+    var n = Bruit(graine + 95), A = ['#ff5a1f', '#ff8f24', '#ffd23a', '#8f2f3a'].map(hex);
+    var G = n.nappe(256, 32, 3, 8); return texture(pixels(256, 256, function (x, y, o) { var a = G[y * 256 + x], v = Math.abs(n.fbm(x / 32 + 40, y / 32 + 40, 2, 8) - 0.5), k = v > 0.13 && a < 0.5 ? A[3] : A[a < 0.44 ? 0 : a < 0.58 ? 1 : 2]; o[0] = k[0]; o[1] = k[1]; o[2] = k[2]; }), true, true, { aniso: 4 });
+  }
+
   // Matcaps : éclairage "peint" sur une sphère, très peu coûteux et d'aspect réaliste
   function matcap(type, th) {
     var S = 128, hz = hex(th.ciel.horizon), z = hex(th.ciel.milieu), so = hex(th.soleil.teinte), so2 = hex(th.reflet || '#3a3631');
@@ -298,5 +321,5 @@ var TEX = (function () {
     }), false, false, { net: true });
   }
 
-  return { toile: toile, Bruit: Bruit, mix: mix, hex: hex, rgb: rgb, pixels: pixels, texture: texture, route: route, sol: sol, basCote: basCote, roche: roche, arbres: arbres, ciel: ciel, facades: facades, planche: planche, eclat: eclat, ENCRE: ENCRE, TITRE: TITRE, PUBS: PUBS, arrondi: MOTO_arrondi, uvPlanche: uvPlanche, halo: halo, mer: mer, matcap: matcap };
+  return { toile: toile, Bruit: Bruit, mix: mix, hex: hex, rgb: rgb, pixels: pixels, texture: texture, route: route, sol: sol, basCote: basCote, roche: roche, arbres: arbres, ciel: ciel, facades: facades, planche: planche, eclat: eclat, ENCRE: ENCRE, TITRE: TITRE, PUBS: PUBS, arrondi: MOTO_arrondi, uvPlanche: uvPlanche, halo: halo, mer: mer, lave: lave, matcap: matcap };
 })();

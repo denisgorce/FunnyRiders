@@ -89,14 +89,17 @@ Lot.prototype.face = function (b, p, w, h, uv, c, c2, poids, phase) {
 Lot.prototype.volume = function (b, geo, coul, o, monde, poids, phase) {
   var m = new THREE.Matrix4().compose(new THREE.Vector3(o.x, o.y, o.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')), new THREE.Vector3().fromArray(o.e || [1, 1, 1]));
   if (o.plat && geo.index) geo = geo.toNonIndexed();
-  var P0 = geo.attributes.position.array.slice(), g = geo.clone(); g.applyMatrix4(m); var P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index ? g.index.array : null, B = this.bloc(b), base = B.n, i, n = P.length / 3, d = monde.th.soleil.dir, nuit = monde.th.nuit;
+  var P0 = geo.attributes.position.array, N0 = geo.attributes.normal.array, I = geo.index ? geo.index.array : null, B = this.bloc(b), base = B.n, i, n = P0.length / 3, d = monde.th.soleil.dir, nuit = monde.th.nuit, E = m.elements, fr = Math.fround;
+  var sx = E[0] * E[0] + E[1] * E[1] + E[2] * E[2], sy = E[4] * E[4] + E[5] * E[5] + E[6] * E[6], sz = E[8] * E[8] + E[9] * E[9] + E[10] * E[10], fonc = typeof coul === 'function', fp = typeof poids === 'function', po = fp ? 0 : poids || 0, ph = phase || 0, ri = o.rigide ? 1 : 0, D = this.anim ? B.d || (B.d = []) : null;
   for (i = 0; i < n; i++) {
-    var l = N[i * 3] * d[0] + N[i * 3 + 1] * d[1] + N[i * 3 + 2] * d[2], v = l > 0.55 ? 1.12 : l > 0.05 ? 1 : 0.76, j = i - i % 3, c = typeof coul !== 'function' ? coul : o.plat ? coul((P0[j * 3] + P0[j * 3 + 3] + P0[j * 3 + 6]) / 3, (P0[j * 3 + 1] + P0[j * 3 + 4] + P0[j * 3 + 7]) / 3, (P0[j * 3 + 2] + P0[j * 3 + 5] + P0[j * 3 + 8]) / 3, i) : coul(P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2], i); if (nuit) v = 0.8 + l * 0.2;
-    this.poids = typeof poids === 'function' ? poids(P[i * 3 + 1]) : poids || 0; this.phase = phase || 0; this.dx = o.rigide ? 1 : 0; this.dy = 0;
-    this.som(b, { x: P[i * 3], y: P[i * 3 + 1], z: P[i * 3 + 2] }, 0, 0, [c[0] * v, c[1] * v, c[2] * (v < 0.9 ? v * 1.12 : v)]);
+    var a = i * 3, x0 = P0[a], y0 = P0[a + 1], z0 = P0[a + 2], x = fr(E[0] * x0 + E[4] * y0 + E[8] * z0 + E[12]), y = fr(E[1] * x0 + E[5] * y0 + E[9] * z0 + E[13]), z = fr(E[2] * x0 + E[6] * y0 + E[10] * z0 + E[14]);
+    var u = N0[a] / sx, w = N0[a + 1] / sy, q = N0[a + 2] / sz, X = E[0] * u + E[4] * w + E[8] * q, Y = E[1] * u + E[5] * w + E[9] * q, Z = E[2] * u + E[6] * w + E[10] * q, l = (X * d[0] + Y * d[1] + Z * d[2]) / (Math.sqrt(X * X + Y * Y + Z * Z) || 1), v = l > 0.55 ? 1.12 : l > 0.05 ? 1 : 0.76, c = coul;
+    if (fonc) { if (o.plat) { var j = a - a % 9; c = coul((P0[j] + P0[j + 3] + P0[j + 6]) / 3, (P0[j + 1] + P0[j + 4] + P0[j + 7]) / 3, (P0[j + 2] + P0[j + 5] + P0[j + 8]) / 3, i); } else c = coul(x0, y0, z0, i); }
+    if (nuit) v = 0.8 + l * 0.2;
+    B.p.push(x, y, z); B.u.push(0, 0); B.c.push(c[0] * v, c[1] * v, c[2] * (v < 0.9 ? v * 1.12 : v)); if (D) D.push(ri, 0, fp ? poids(y) : po, ph);
   }
-  if (I) for (i = 0; i < I.length; i++) B.i.push(base + I[i]); else for (i = 0; i < n; i++) B.i.push(base + i);
-  g.dispose(); geo.dispose();
+  B.n += n; if (I) for (i = 0; i < I.length; i++) B.i.push(base + I[i]); else for (i = 0; i < n; i++) B.i.push(base + i);
+  geo.dispose();
 };
 Lot.prototype.finir = function (scene, ordre) {
   var k, self = this;
@@ -130,8 +133,8 @@ function Monde(piste, meteo) {
 Monde.prototype.etapes = function () {
   var self = this;
   return [function () { self.terrain(); }].concat(this.textures(), [
-    function () { self.ciel(); self.voiler(); self.averse(); }, function () { self.lots(); self.decor(); },
-    function () { self.eclairageSol(); }, function () { self.routes(); }, function () { self.solGeneral(); }, function () { self.finition(); }
+    function () { self.ciel(); self.voiler(); self.averse(); }, function () { self.lots(); self.decor(); }, function () { self.suite[0](); }, function () { self.suite[1](); }, function () { self.suite[2](); },
+    function () { self.eclairageSol(); }, function () { self.routes(); }, function () { self.solGeneral(); }, function () { self.finition(); }, function () { self.creerBoss(self.matV, self.matN); self.allumer(); self.scene.updateMatrixWorld(true); self.base = self.jetables.length; }
   ]);
 };
 
@@ -159,14 +162,16 @@ Monde.prototype.terrain = function () {
   for (i = 0; i < P.N; i += 4) E.push([P.x[i], P.z[i], P.y[i], P.angle[i]]);
   this.grille = { x0: x0, z0: z0, pas: pas, nx: nx, nz: nz, H: H, D: D, R: new Float32Array(nx * nz) };
   E.forEach(function (e, i) { e.push(P.surPont(i * 4 * P.pas) > 0); }); var fond = THEMES[th].mer ? -7 : -34;
+  var nE = E.length, EX = new Float64Array(nE), EZ = new Float64Array(nE), EY = new Float64Array(nE), EP = new Uint8Array(nE); E.forEach(function (e, i) { EX[i] = e[0]; EZ[i] = e[1]; EY[i] = e[2]; EP[i] = e[4] ? 1 : 0; });
+  var rr = P.racc, rx0 = 1e9, rx1 = -1e9, rz0 = 1e9, rz1 = -1e9; if (rr) for (k = 0; k < rr.N; k += 2) { rx0 = Math.min(rx0, rr.x[k] - 26); rx1 = Math.max(rx1, rr.x[k] + 26); rz0 = Math.min(rz0, rr.z[k] - 26); rz1 = Math.max(rz1, rr.z[k] + 26); }
   var ponts = P.ponts.map(function (b) { var s = (b.s0 + b.s1) / 2, p = P.point(s, 0, 0), a = P.cap(s); return { x: p.x, z: p.z, c: Math.cos(a), s: Math.sin(a), l: b.l }; });
   for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
     var x = x0 + i * pas, z = z0 + j * pas, w = 0, y = 0, dm = 1e9, prox = 0, dh = 1e9;
-    for (k = 0; k < E.length; k++) {
-      var dx = E[k][0] - x, dz = E[k][1] - z, d2 = dx * dx + dz * dz;
+    for (k = 0; k < nE; k++) {
+      var dx = EX[k] - x, dz = EZ[k] - z, d2 = dx * dx + dz * dz;
       if (d2 < dm) { dm = d2; prox = k; }
-      if (d2 < dh && !E[k][4]) dh = d2;
-      var q = 1 / (d2 * d2 + 200); w += q; y += E[k][2] * q;
+      if (d2 < dh && !EP[k]) dh = d2;
+      var q = 1 / (d2 * d2 + 200); w += q; y += EY[k] * q;
     }
     y /= w; var d = Math.sqrt(dm); D[j * nx + i] = d;
     var loin = borner((d - 18) / 60, 0, 1), n1 = bruit.fbm(x / 130 + 50, z / 130 + 50, 4, 0), n2 = bruit.fbm(x / 34 + 9, z / 34 + 9, 3, 0), h = y;
@@ -185,7 +190,7 @@ Monde.prototype.terrain = function () {
       rv = Math.max(rv, borner((bp.l / 2 + 6 - Math.abs(u)) / 12, 0, 1) * borner((190 - Math.abs(v)) / 50, 0, 1) * borner((Math.sqrt(dh) - 7) / 13, 0, 1));
     }
     if (rv) { rv = rv * rv * (3 - 2 * rv); this.grille.R[j * nx + i] = rv; h += Math.min(0, fond - h) * rv; }
-    var rr = P.racc; if (rr) { // terrain aplani le long du raccourci
+    if (rr && x > rx0 && x < rx1 && z > rz0 && z < rz1) { // terrain aplani le long du raccourci
       var mr = 1e9, kr = 0; for (k = 0; k < rr.N; k += 2) { dx = rr.x[k] - x; dz = rr.z[k] - z; d2 = dx * dx + dz * dz; if (d2 < mr) { mr = d2; kr = k; } } mr = Math.sqrt(mr); if (mr < 26) { var tr = borner((mr - 9) / 15, 0, 1); tr *= tr * (3 - 2 * tr); h = rr.y[kr] + (h - rr.y[kr]) * tr - 1.4 * borner((13 - mr) / 5, 0, 1) * borner((d - P.demi - 8) / 5, 0, 1); this.grille.R[j * nx + i] *= tr; } }
     H[j * nx + i] = h - 1.6 * borner((P.demi + 8 - d) / 5, 0, 1);
   }
@@ -354,9 +359,7 @@ Monde.prototype.decor = function () {
   if (th === 'falaises') for (s = 0; s < L; s += 8) { // parapet continu au bord de l'à-pic
     if (!P.surPont(s + 4, 5) && !(K(s + 4) > 0.011)) this.ruban(this.L.objets, s, s + 8, function (q) { return [P.point(q, -dm - 3.1, -0.3), P.point(q, -dm - 3.1, 0.95)].map(function (p) { p.versRoute = true; return p; }); }, [8, uvM[0], uvM[2] - uvM[0]], [uvM[1], uvM[3]]);
   }
-  if (P.ponts.length) this.ponts(); this.raccourci();
-  if (th === 'nuit') this.ville(libre, K); else this.nature(libre, K);
-  this.fete(libre, K);
+  this.suite = [function () { if (P.ponts.length) self.ponts(); self.raccourci(); }, function () { if (th === 'nuit') self.ville(libre, K); else self.nature(libre, K); }, function () { self.fete(libre, K); }];
 };
 
 Monde.prototype.nature = function (libre, K) {
@@ -547,15 +550,16 @@ Monde.prototype.eclairageSol = function () {
   var W = 2048, H = 64, P = this.piste, L = P.L, demi = P.demi + 11, c = TEX.toile(W, H), g = c.getContext('2d'), th = this.th;
   g.fillStyle = th.nuit ? 'rgb(104,84,150)' : '#ffffff'; g.fillRect(0, 0, W, H);
   this.demiCarte = demi;
+  var taches = {}; function pastille(coul) { // un seul dégradé par couleur, recopié ensuite
+    if (taches[coul]) return taches[coul]; var t = TEX.toile(64, 64), h = t.getContext('2d'), a = h.createRadialGradient(32, 32, 0, 32, 32, 32); a.addColorStop(0, 'rgba(' + coul + ',1)'); a.addColorStop(0.55, 'rgba(' + coul + ',.72)'); a.addColorStop(1, 'rgba(' + coul + ',0)'); h.fillStyle = a; h.fillRect(0, 0, 64, 64); return taches[coul] = t;
+  }
   function tache(s, d, r, coul, op) {
     var x = ((s % L) + L) % L / L * W, y = (d + demi) / (2 * demi) * H, rx = r / L * W, ry = r / (2 * demi) * H;
     if (y + ry < 0 || y - ry > H) return;
     [-W, 0, W].forEach(function (o) {
       if (x + o + rx < 0 || x + o - rx > W) return;
-      g.save(); g.translate(x + o, y); g.scale(rx, ry); var a = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-      a.addColorStop(0, 'rgba(' + coul + ',' + op + ')'); a.addColorStop(0.55, 'rgba(' + coul + ',' + op * 0.72 + ')'); a.addColorStop(1, 'rgba(' + coul + ',0)');
-      g.fillStyle = a; g.fillRect(-1, -1, 2, 2); g.restore();
-    });
+      g.globalAlpha = Math.min(1, op); g.drawImage(pastille(coul), x + o - rx, y - ry, rx * 2, ry * 2);
+    }); g.globalAlpha = 1;
   }
   if (th.nuit) {
     g.globalCompositeOperation = 'lighter';
@@ -661,7 +665,7 @@ Monde.prototype.finition = function () {
   this.creerObstacle = function (o) { var g = new THREE.Group(), a = new THREE.Group(), f = modeles[o.k], n = new THREE.Mesh(geoO, matO); a.add(new THREE.Mesh(f.corps, matV), new THREE.Mesh(f.encre, matN)); n.position.y = 0.05; n.scale.set(1.1, 1, 0.55); n.renderOrder = 4; g.add(a, n); g.userData = { a: a, n: n }; return orienter(g, o.s, o.d); };
   var rpD = null, matD = null;
   this.creerRampe = function (r) { var g = new THREE.Group(); if (r.delta) { if (!rpD) { rpD = OBSTACLES.rampe(th, true); [rpD.corps, rpD.encre, rpD.dessus].forEach(function (q) { self.garder(q); }); matD = self.garder(new THREE.MeshBasicMaterial({ map: self.garder(OBSTACLES.chevrons(th, true)), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); } g.add(new THREE.Mesh(rpD.corps, matV), new THREE.Mesh(rpD.encre, matN), new THREE.Mesh(rpD.dessus, matD)); return orienter(g, r.s, r.d); } g.add(new THREE.Mesh(rp.corps, matV), new THREE.Mesh(rp.encre, matN), new THREE.Mesh(rp.dessus, matR)); return orienter(g, r.s, r.d); };
-  this.creerBoss(matV, matN); this.allumer();
+  this.matV = matV; this.matN = matN;
   // Missiles et delta-planes
   var geoM = OBSTACLES.missile(), matT = this.garder(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); this.garder(geoM.corps); this.garder(geoM.encre);
   this.creerMissile = function () { var g = new THREE.Group(), f = new THREE.Group(); f.add(new THREE.Mesh(geoM.corps, matV), new THREE.Mesh(geoM.encre, matN)); f.scale.setScalar(1.25); g.add(f); g.rotation.order = 'YXZ'; g.userData = { f: f }; g.visible = false; self.scene.add(g); return g; };

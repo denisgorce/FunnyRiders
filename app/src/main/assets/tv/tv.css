@@ -143,7 +143,7 @@ h2{font-size:5rem;line-height:1;text-transform:uppercase;color:var(--jaune);text
 .equipe .sticker:nth-child(2n){animation-delay:-.26s}
 @keyframes rebond{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-1.5rem) rotate(2deg)}}
 .barre{height:2rem;background:rgba(6,58,66,.5);border:.32rem solid var(--encre);border-radius:1rem;overflow:hidden}
-.barre i{display:block;height:100%;width:0;background:repeating-linear-gradient(115deg,#ffcf3f 0 2rem,#ff4f9a 2rem 4rem)}
+.barre i{display:block;height:100%;width:100%;transform:translateX(-100%);transition:transform .4s linear;will-change:transform;background:repeating-linear-gradient(115deg,#ffcf3f 0 2rem,#ff4f9a 2rem 4rem)}
 
 .visage{display:inline-block;width:3.5rem;height:3.5rem;border-radius:50%;background:var(--creme) url(/lib/avatars/visages.webp) 0 0/300% 300%;border:.22rem solid var(--encre);vertical-align:middle;flex:none}
 table{border-collapse:separate;border-spacing:0 .4rem;width:100%;margin-top:.6rem}
@@ -202,13 +202,15 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 #radio{position:fixed;left:1.6rem;bottom:1.4rem;display:flex;align-items:flex-end;max-width:44rem;transform:translateY(16rem);transition:transform .32s cubic-bezier(.2,.9,.3,1.15);z-index:6;pointer-events:none}
 #radio.droite{left:auto;right:1.6rem;max-width:36rem;flex-direction:row-reverse}
 #radio.droite .coco{margin:0 0 0 -.9rem}
+#radio.releve{bottom:10.4rem}
 #radio.on{transform:none}
-#radio .coco{flex:none;width:9.4rem;height:9.4rem;margin-right:-.9rem;z-index:1;filter:drop-shadow(0 .3rem 0 rgba(23,18,15,.35))}
-#radio .coco svg{width:100%;height:100%;overflow:visible}
+#radio .coco{flex:none;width:9.4rem;height:9.4rem;margin-right:-.9rem;position:relative;z-index:1;will-change:transform}
+#radio .coco svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+#radio .bas{will-change:transform}
 #radio.on .coco{animation:coco .34s ease-in-out infinite alternate}
 #radio.on .bas{animation:bec .17s ease-in-out infinite alternate}
 @keyframes coco{from{transform:rotate(-4deg)}to{transform:rotate(5deg) translateY(-.4rem)}}
-@keyframes bec{from{transform:translateY(-3px)}to{transform:translateY(5px)}}
+@keyframes bec{from{transform:translateY(-.2rem)}to{transform:translateY(.4rem)}}
 #radio .onde{background:var(--creme);color:var(--encre);border:.35rem solid var(--encre);border-radius:1.6rem;padding:.55rem 1.4rem .4rem 1.6rem;margin-bottom:1rem}
 #radio small{display:block;font:400 1.3rem/1 "Luckiest Guy",sans-serif;color:#d8245f;letter-spacing:.03em}
 #radio p{font-weight:800;font-size:1.65rem;line-height:1.12}
@@ -227,6 +229,9 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 .avecphoto td small{font-size:1.25rem;margin-left:.6rem}
 .polaroid{position:absolute;right:3rem;top:9.5rem;width:23rem;height:16.6rem;background:#fff center/cover;border:.7rem solid #fffaf0;border-bottom-width:3rem;box-shadow:0 0 0 .35rem var(--encre),0 .9rem 0 .3rem rgba(23,18,15,.3);transform:rotate(3deg)}
 .polaroid b{position:absolute;left:0;right:0;bottom:-2.6rem;text-align:center;font:400 1.8rem/1 "Luckiest Guy",sans-serif;color:var(--encre)}
+.charge .etape{display:flex;align-items:center;gap:1rem;margin:0 0 .9rem;font-size:2rem}
+.roue{display:block;width:3rem;height:3rem;border-radius:50%;border:.75rem solid var(--encre);background:conic-gradient(#fffaf0 0 12%,#8f9aa8 0 33%,#fffaf0 0 45%,#8f9aa8 0 66%,#fffaf0 0 78%,#8f9aa8 0);will-change:transform;animation:roue .7s linear infinite}
+@keyframes roue{to{transform:rotate(1turn)}}
 .charge .temps{font-weight:800;margin-top:.4rem;color:#063a42}
 .objet{left:calc(1.2rem*var(--e));top:calc(16rem*var(--e));display:flex;align-items:center;gap:.7rem;font-weight:800;font-size:calc(1.7rem*var(--e));line-height:1.05;text-shadow:var(--traitfin)}
 .objet span b{display:block;color:var(--jaune)}
