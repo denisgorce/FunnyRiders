@@ -1,0 +1,267 @@
+@font-face{font-family:"Luckiest Guy";font-weight:400;src:url(/lib/luckiest.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:600;src:url(/lib/baloo-600.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;src:url(/lib/baloo-800.woff2) format("woff2")}
+/* 1rem = 1/54 de la hauteur de l'écran (20 px en 1080p) ; palette de la galerie de personnages */
+:root{--encre:#17120f;--turquoise:#1fc4cf;--creme:#fff6dc;--jaune:#ffcf3f;--orange:#ff9a24;--rose:#ff4f9a;--cadre:#ffdf7a;--violet:#2f1b5a;
+  --trait:.28rem .28rem 0 var(--encre),-.28rem .28rem 0 var(--encre),.28rem -.28rem 0 var(--encre),-.28rem -.28rem 0 var(--encre),0 .34rem 0 var(--encre),0 -.3rem 0 var(--encre),.34rem 0 0 var(--encre),-.34rem 0 0 var(--encre),0 .6rem 0 var(--encre);
+  --traitfin:.15rem .15rem 0 var(--encre),-.15rem .15rem 0 var(--encre),.15rem -.15rem 0 var(--encre),-.15rem -.15rem 0 var(--encre),0 .2rem 0 var(--encre),0 -.18rem 0 var(--encre),.18rem 0 0 var(--encre),-.18rem 0 0 var(--encre)}
+html{font-size:calc(100vh / 54)}
+@media (max-aspect-ratio:16/9){html{font-size:calc(100vw / 96)}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--turquoise);color:#fff;font:600 1.7rem/1.2 "Baloo 2","Roboto",sans-serif;overflow:hidden;width:100vw;height:100vh;-webkit-user-select:none;user-select:none;cursor:default}
+canvas#vue{position:fixed;top:0;left:0;width:100vw;height:100vh;display:block}
+#hud,#voile,#ecran{position:fixed;top:0;left:0;width:100vw;height:100vh}
+#voile{opacity:0;transition:opacity .35s;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.16) 24%,transparent 26%) 0 0/1.7rem 1.7rem,linear-gradient(180deg,rgba(28,196,210,.8),rgba(22,170,196,.86))}
+.menu #voile{opacity:1}
+.menu.e-accueil #voile{opacity:.72}
+.menu #hud{visibility:hidden}
+#ecran{display:none;padding:2.8rem 5rem}
+.menu #ecran{display:block}
+#info{position:fixed;left:50%;bottom:3rem;transform:translate(-50%,3rem);background:var(--jaune);color:var(--encre);border:.35rem solid var(--encre);border-radius:2rem;font-weight:800;padding:.5rem 2rem;opacity:0;transition:.2s;pointer-events:none}
+#info.on{opacity:1;transform:translate(-50%,0)}
+h1,h2,.bouton,.perso .pastille,.borne b,.option .val,.msg,.rang,.chrono .tr,.num{font-family:"Luckiest Guy","Roboto Condensed",sans-serif;font-weight:400}
+h2{font-size:5rem;line-height:1;text-transform:uppercase;color:var(--jaune);text-shadow:var(--trait);letter-spacing:.02em}
+.centre{text-align:center;justify-content:center}
+
+/* Titre : l'avant se lève, comme la moto */
+.titre{display:block;width:52rem;height:15.5rem;margin:.6rem 0 1.6rem -.6rem;overflow:visible;transform-origin:8% 100%;transform:rotate(-3deg);animation:cabre 1s cubic-bezier(.2,.9,.25,1.2) both}
+.titre.pose{animation:none}
+@keyframes cabre{0%{transform:rotate(4deg) scale(.7)}55%{transform:rotate(-9deg) scale(1.05)}100%{transform:rotate(-3deg)}}
+
+.accueil{display:flex;height:100%;gap:3rem}
+.gauche{flex:1;display:flex;flex-direction:column;min-width:0}
+.choix{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem}
+.bouton{font-size:2.35rem;line-height:1;text-transform:uppercase;color:#fff;text-shadow:var(--traitfin);padding:.95rem 1.8rem .7rem;border:.35rem solid var(--encre);border-radius:1.5rem;background:linear-gradient(#4fdbe0,#1b9fb8);box-shadow:0 .5rem 0 rgba(23,18,15,.45);transition:transform .12s}
+.bouton small{font:600 1.6rem/1 "Baloo 2","Roboto",sans-serif;text-transform:none;text-shadow:none;margin-left:1rem;color:#083a44}
+.bouton.foc{background:linear-gradient(#ffd24a,#ff8f1c);transform:scale(1.07) rotate(-1deg);outline:.4rem solid #fff}
+.choix .bouton.foc{transform:translateX(1.2rem) scale(1.05) rotate(-1deg)}
+.bouton.foc small{color:#5a2a05}
+.choix .option{width:44rem}
+
+/* Cartes de personnages */
+.perso{position:relative;height:11.4rem}
+.fond{position:absolute;left:0;right:0;top:1.9rem;bottom:0;border:.38rem solid var(--cadre);border-radius:1.4rem;background-size:cover;box-shadow:0 0 0 .3rem var(--encre),inset 0 0 0 .22rem var(--encre),0 .8rem 0 .3rem rgba(23,18,15,.3)}
+.sticker{position:absolute;left:50%;bottom:.55rem;height:11.6rem;transform:translateX(-50%)}
+.perso .eclat{position:absolute;left:-1.1rem;top:1.5rem;width:9.6rem;transform:rotate(-7deg)}
+.pastille{position:absolute;left:50%;bottom:-1.1rem;transform:translateX(-50%);white-space:nowrap;font-size:1.65rem;line-height:1;padding:.55rem 1.3rem .35rem;color:#fff;text-shadow:var(--traitfin);background:linear-gradient(#ffc93f,#ff971f);border:.28rem solid var(--encre);border-radius:1rem;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.pris .pastille{background:linear-gradient(#ff8fc4,#ff3f8a)}
+.pris .fond{border-color:#fff}
+.pris .sticker{animation:saut .5s ease-out}
+@keyframes saut{0%{transform:translateX(-50%) scale(.8,1.1)}40%{transform:translate(-50%,-1.4rem) scale(1.1,1)}100%{transform:translateX(-50%)}}
+.galerie{display:flex;gap:3.4rem;height:100%}
+.galerie>div{flex:1}
+.cartes{display:grid;grid-template-columns:repeat(3,1fr);gap:2.3rem 2.4rem;margin-top:.6rem}
+.cartes .perso{height:12.5rem}
+.cartes .sticker{height:12.9rem;left:58%}
+.cartes .eclat{left:-1.7rem;top:3.4rem}
+.galerie aside{width:22rem;display:flex;flex-direction:column;gap:1rem;padding-top:5.4rem}
+.bulle{background:#fff;color:var(--encre);border:.32rem solid var(--encre);border-radius:1.6rem;padding:.9rem 1.4rem;font-weight:800;font-size:1.9rem;line-height:1.12;text-align:center}
+.attend{text-align:center;font-weight:800;color:#063a42;font-size:1.7rem;min-height:4.2rem}
+.galerie .carteqr{width:22rem}.galerie .carteqr svg{width:16.5rem;height:16.5rem}
+.places{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6rem;margin-top:auto;padding-bottom:.6rem}
+.petit{height:10.4rem}
+.petit .sticker{height:9.4rem}
+.petit em{position:absolute;white-space:nowrap;right:-.4rem;top:.7rem;font-style:normal;font-weight:800;font-size:1.6rem;line-height:1;background:#fff;color:var(--encre);border:.22rem solid var(--encre);border-radius:.8rem;padding:.2rem .6rem 0;transform:rotate(4deg)}
+.petit.off{filter:grayscale(1)}
+.vide .fond{background:rgba(255,255,255,.28)}
+.vide b{position:absolute;left:0;right:0;top:2.6rem;text-align:center;font:400 5rem/1 "Luckiest Guy",sans-serif;color:#fff;text-shadow:var(--trait)}
+.vide .pastille{background:linear-gradient(#8fe4ea,#4fb8c8)}
+
+.carteqr{width:30rem;flex:none;align-self:center;text-align:center;background:var(--creme);color:var(--encre);border:.45rem solid var(--cadre);border-radius:2rem;box-shadow:0 0 0 .35rem var(--encre),0 1.1rem 0 .35rem rgba(23,18,15,.35)}
+.carteqr header{font:400 2.5rem/1 "Luckiest Guy",sans-serif;text-transform:uppercase;color:#fff;text-shadow:var(--traitfin);background:linear-gradient(#ff8fc4,#ff3f8a);border-bottom:.32rem solid var(--encre);border-radius:1.5rem 1.5rem 0 0;padding:1.2rem 1rem .8rem}
+.galerie .carteqr header{font-size:1.75rem;white-space:nowrap;padding:1.1rem .2rem .7rem}
+.carteqr svg{display:block;width:23.5rem;height:23.5rem;margin:1.2rem auto .4rem;background:#fff;border-radius:.8rem}
+.carteqr p{padding:0 1.4rem;font-size:1.6rem;line-height:1.15}
+.carteqr p:last-child{padding-bottom:1.1rem;color:#5a4a3a}
+.carteqr .lien{font-weight:800;font-size:1.9rem}
+
+/* Circuits */
+.bornes{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5rem;margin:1.2rem 0 1.9rem}
+.borne{position:relative;display:flex;flex-direction:column;text-align:center;border:.4rem solid var(--cadre);border-radius:1.6rem;box-shadow:0 0 0 .3rem var(--encre),0 .8rem 0 .3rem rgba(23,18,15,.3);padding:1.1rem 1rem .8rem;transition:transform .14s;filter:saturate(.6) brightness(.86);transform:scale(.94)}
+.borne.sel{filter:none;transform:none}
+.borne.foc{transform:translateY(-.6rem) scale(1.05) rotate(-1deg);outline:.45rem solid #fff;outline-offset:.35rem;z-index:2}
+.borne b{font-size:2.3rem;line-height:1;text-transform:uppercase;text-shadow:var(--traitfin);min-height:2.4rem;display:flex;align-items:center;justify-content:center}
+.borne svg{width:100%;height:8.4rem;margin:.5rem 0}
+.borne .res{font-weight:800;font-size:1.6rem;line-height:1.1;color:var(--encre);background:rgba(255,255,255,.72);border-radius:.8rem;padding:.4rem .5rem;min-height:4.4rem;display:flex;align-items:center;justify-content:center}
+.borne .bas{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.6rem;margin-top:.5rem;text-shadow:var(--traitfin)}
+.num{position:absolute;left:-.9rem;top:-1rem;width:3.4rem;height:3.4rem;line-height:3.1rem;padding-top:.2rem;font-size:2.2rem;background:var(--rose);border:.28rem solid var(--encre);border-radius:50%;text-shadow:var(--traitfin)}
+.chev{display:inline-flex;gap:.1rem}
+.chev i{width:1.35rem;height:1.35rem;background:rgba(23,18,15,.4);clip-path:polygon(50% 0,62% 35%,100% 38%,71% 61%,80% 98%,50% 77%,20% 98%,29% 61%,0 38%,38% 35%)}
+.chev i.on{background:var(--jaune)}
+
+.reglages{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;grid-auto-flow:column;gap:.8rem 1.5rem}
+.reglages.un{grid-template-columns:66rem;grid-template-rows:none;grid-auto-flow:row;margin-top:2.4rem;gap:1.1rem}
+.option{display:flex;align-items:center;justify-content:space-between;background:rgba(6,72,86,.72);border:.3rem solid var(--encre);border-radius:1.3rem;padding:.55rem 1.4rem;font-weight:800;font-size:1.9rem}
+.option .val{display:flex;align-items:center;min-width:17rem;justify-content:space-between;padding-top:.25rem;font-size:1.85rem;text-align:center}
+.option.large .val{min-width:27rem}
+.option .val::before,.option .val::after{content:"";border:.7rem solid transparent;opacity:.45}
+.option .val::before{border-right-color:currentColor;margin-left:-.7rem}
+.option .val::after{border-left-color:currentColor;margin-right:-.7rem}
+.option.foc{background:linear-gradient(#ffd24a,#ff971f);color:var(--encre);outline:.35rem solid #fff}
+.option.foc .val::before,.option.foc .val::after{opacity:1}
+.pied{display:flex;gap:1.6rem;margin-top:1.5rem;align-items:center}
+.aide{color:#063a42;font-weight:800;font-size:1.75rem;margin-left:auto;text-align:right}
+
+/* Bande son */
+.disques{display:grid;grid-template-columns:repeat(5,1fr);gap:1.7rem;margin:3.4rem 0 3rem}
+.disque{background:var(--violet);border:.4rem solid var(--encre);border-radius:1.6rem;padding:1rem 1rem .9rem;text-align:center;transition:transform .14s}
+.disque img,.pochette{display:block;width:100%;aspect-ratio:1;border-radius:.8rem;border:.25rem solid var(--encre)}
+.disque img{height:auto}
+.pochette{height:14.6rem;display:flex;align-items:center;justify-content:center;font:400 11rem/1 "Luckiest Guy",sans-serif;text-shadow:var(--trait)}
+.p1{background:repeating-conic-gradient(from 0deg,#ff4f9a 0 18deg,#ffcf3f 18deg 36deg)}
+.p2{background:#8a7fb0}.p2 i{width:7rem;height:7rem;border-radius:50%;border:1rem solid #fff;position:relative}.p2 i::after{content:"";position:absolute;left:-.6rem;top:2rem;width:6.2rem;height:1rem;background:#fff;transform:rotate(45deg)}
+.disque b{display:block;font-weight:800;font-size:1.75rem;line-height:1.05;margin-top:.8rem;min-height:3.7rem}
+.disque small{color:#d9c8ff;font-size:1.6rem}
+.disque.choisi{background:#b02a78}
+.disque.foc{transform:translateY(-.8rem) scale(1.06) rotate(-1.5deg);outline:.45rem solid #fff}
+#disque{position:fixed;left:3rem;bottom:2.4rem;display:flex;align-items:center;gap:1.2rem;background:var(--violet);border:.35rem solid var(--encre);border-radius:1.5rem;padding:.8rem 1.8rem .8rem .8rem;transform:translateX(-60rem);transition:transform .45s cubic-bezier(.2,.9,.3,1.1)}
+#disque.on{transform:none}
+#disque img{width:6.4rem;height:6.4rem;border-radius:50%;border:.25rem solid var(--encre);animation:tourne 3.2s linear infinite}
+#disque b{display:block;font:400 2.1rem/1.05 "Luckiest Guy",sans-serif;color:var(--jaune)}
+#disque small{font-size:1.6rem;color:#d9c8ff}
+@keyframes tourne{to{transform:rotate(360deg)}}
+
+.charge{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.charge h2{font-size:8.4rem}
+.charge p{font-size:2.3rem;font-weight:800;color:#063a42;margin:1.4rem 0 1.8rem}
+.equipe{display:flex;justify-content:center;align-items:flex-end;margin-bottom:auto;padding-top:2rem}
+.equipe .sticker{position:relative;left:auto;bottom:auto;transform:none;height:var(--h,14rem);margin:0 -1.2rem;animation:rebond .52s ease-in-out infinite alternate}
+.equipe .sticker:nth-child(2n){animation-delay:-.26s}
+@keyframes rebond{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-1.5rem) rotate(2deg)}}
+.barre{height:2rem;background:rgba(6,58,66,.5);border:.32rem solid var(--encre);border-radius:1rem;overflow:hidden}
+.barre i{display:block;height:100%;width:0;background:repeating-linear-gradient(115deg,#ffcf3f 0 2rem,#ff4f9a 2rem 4rem)}
+
+.visage{display:inline-block;width:3.5rem;height:3.5rem;border-radius:50%;background:var(--creme) url(/lib/avatars/visages.webp) 0 0/300% 300%;border:.22rem solid var(--encre);vertical-align:middle;flex:none}
+table{border-collapse:separate;border-spacing:0 .4rem;width:100%;margin-top:.6rem}
+th{font-size:1.6rem;font-weight:800;color:#063a42;text-align:right;padding:0 1.4rem}
+td{font-size:2.1rem;font-weight:800;text-align:right;padding:.32rem 1.4rem;background:rgba(6,72,86,.78);font-variant-numeric:tabular-nums}
+th:nth-child(2),td:nth-child(2){text-align:left;width:42%}
+td:first-child{font:400 2.6rem/1 "Luckiest Guy",sans-serif;text-align:center;width:6.5rem;background:var(--c);text-shadow:var(--traitfin);border-radius:1.1rem 0 0 1.1rem;padding-top:.8rem}
+td:last-child{border-radius:0 1.1rem 1.1rem 0}
+tr.or td:not(:first-child){background:linear-gradient(#ffd24a,#ffab2e);color:var(--encre)}
+tr.ordi:not(.or) td:not(:first-child){color:#bfeff5}
+.nm{margin-left:1rem}
+td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:1rem;height:32rem}
+.marche{width:24rem;text-align:center}
+.marche .sticker{position:relative;left:auto;bottom:-.3rem;transform:none;height:13.5rem;max-width:25rem;object-fit:contain;animation:rebond .5s ease-in-out infinite alternate}
+.m0 .sticker{height:16rem}
+.socle{background:var(--c);border:.4rem solid var(--encre);border-radius:1.2rem 1.2rem 0 0;padding-top:1rem}
+.socle b{display:block;font:400 2.7rem/1 "Luckiest Guy",sans-serif;text-shadow:var(--traitfin);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.2rem .8rem 0}
+.socle span{font-weight:800;font-size:1.9rem;text-shadow:var(--traitfin)}
+.suite{text-align:center;font-weight:800;font-size:1.8rem;color:#063a42;margin-top:.8rem;min-height:2.2rem}
+.confettis{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.confettis i{position:absolute;top:-6%;width:1.1rem;height:1.7rem;animation:tombe 2.6s linear infinite}
+@keyframes tombe{to{transform:translateY(62rem) rotate(900deg)}}
+
+.pause{width:62rem}
+.pause p{font-size:2rem;font-weight:800;color:#063a42;margin:1.2rem 0 1.8rem;max-width:52rem}
+.pause .choix{gap:1rem}
+.petitqr{position:absolute;right:6rem;top:8rem}
+
+/* Vue d'un joueur pendant la course ; --e = échelle selon le nombre de vues */
+.vue{position:absolute;overflow:hidden}
+.vue>*{position:absolute}
+.rang{left:calc(1.5rem*var(--e));top:calc(1rem*var(--e));padding-top:.22em;font-size:calc(5rem*var(--e));line-height:.85;color:var(--jaune);text-shadow:var(--trait)}
+.rang .n{font-size:calc(7rem*var(--e))}
+.rang .s{font-size:calc(2.4rem*var(--e));color:#fff;margin-left:.1em}
+.qui{left:calc(1.3rem*var(--e));top:calc(7.9rem*var(--e));display:flex;align-items:center;font-weight:800;font-size:calc(1.75rem*var(--e))}
+.qui .visage{width:calc(4.6rem*var(--e));height:calc(4.6rem*var(--e));border-color:var(--encre);box-shadow:0 0 0 calc(.3rem*var(--e)) var(--c),0 0 0 calc(.5rem*var(--e)) var(--encre);z-index:1}
+.qui span+span{background:var(--c);border:calc(.24rem*var(--e)) solid var(--encre);border-radius:0 1em 1em 0;padding:.05em .9em 0 1.1em;margin-left:-.6em;text-shadow:var(--traitfin)}
+.chrono{right:calc(1.6rem*var(--e));top:calc(1.5rem*var(--e));text-align:right;text-shadow:var(--traitfin);line-height:1.1;font-variant-numeric:tabular-nums}
+.chrono .tr{font-size:calc(2.3rem*var(--e))}
+.chrono small{display:block;font-weight:800;font-size:calc(1.8rem*var(--e))}
+.objet{left:calc(1.2rem*var(--e));top:calc(13.6rem*var(--e));display:flex;align-items:center;gap:.7rem;font-weight:800;font-size:calc(1.7rem*var(--e));line-height:1.05;text-shadow:var(--traitfin)}
+.objet span b{display:block;color:var(--jaune)}
+.anneau{--t:100%;width:calc(6.2rem*var(--e));height:calc(6.2rem*var(--e));border-radius:50%;border:calc(.26rem*var(--e)) solid var(--encre);background:conic-gradient(#5fe06a var(--t),#fff6dc 0);display:flex;align-items:center;justify-content:center;flex:none}
+.anneau svg{width:76%;height:76%;background:#5a2f9a;border-radius:50%;padding:8%}
+.presse .anneau{background:conic-gradient(#ff3f55 var(--t),#fff6dc 0);animation:presse .4s infinite alternate}
+@keyframes presse{to{transform:scale(1.12)}}
+.objet.vide{display:none}
+.boucl{right:calc(1.6rem*var(--e));top:calc(6.4rem*var(--e));display:flex;align-items:center;gap:.4rem;font-weight:800;font-size:calc(1.8rem*var(--e));text-shadow:var(--traitfin)}
+.boucl svg{width:calc(3.6rem*var(--e));height:calc(3.6rem*var(--e))}
+.msg{left:0;right:0;top:19%;text-align:center;font-size:calc(5.2rem*var(--e));line-height:1;text-transform:uppercase;color:var(--jaune);text-shadow:var(--trait);opacity:0;transform:scale(.6) rotate(-4deg);transition:opacity .18s,transform .18s}
+.msg small{display:block;font:800 calc(1.9rem*var(--e))/1.1 "Baloo 2","Roboto",sans-serif;text-transform:none;color:#fff;text-shadow:var(--traitfin);margin-top:.5rem}
+.msg.on{opacity:1;transform:rotate(-3deg);transition:opacity 0s,transform .28s cubic-bezier(.2,1.9,.4,1)}
+.leve{left:50%;top:11%;transform:translateX(-50%) rotate(-2deg);background:var(--rose);border:calc(.28rem*var(--e)) solid var(--encre);border-radius:1.2em;font-weight:800;font-size:calc(1.9rem*var(--e));padding:.12em 1em 0;opacity:0;transition:opacity .15s;white-space:nowrap}
+.leve.on{opacity:1}
+.boue,.vitesse,.noir,.eclair,.garde{left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.boue{transition:opacity .5s;background-size:100% 100%}
+.boue.on{opacity:1;transition:none}
+.vitesse{transition:opacity .25s;background-size:100% 100%}
+.vitesse.on{opacity:.9}
+.noir{background:repeating-conic-gradient(from 0deg at 50% 50%,#ff4f9a 0 12deg,#ffcf3f 12deg 24deg);transform:scale(1.6) rotate(-40deg);transition:opacity .14s,transform .5s}
+.noir.on{opacity:1;transform:scale(1.6) rotate(20deg)}
+.eclair{background:#fff;transition:opacity .5s}
+.eclair.on{opacity:.9;transition:none}
+.garde{box-shadow:inset 0 0 0 calc(.45rem*var(--e)) #46c8ff,inset 0 0 0 calc(.75rem*var(--e)) var(--encre);transition:opacity .3s}
+.garde.on{opacity:1}
+/* Effets spéciaux : transform et opacity seulement, pour rester fluide sur une TV */
+.fxs,.fx,.feu,.lent{left:0;top:0;width:100%;height:100%;pointer-events:none}
+.fxs{z-index:2;overflow:hidden}
+.fx{position:absolute}
+.fx i,.fx b,.fx u{position:absolute;display:block;left:50%;top:45%;background-size:100% 100%}
+.fx b svg{display:block;width:100%;height:100%;overflow:visible}
+.fx u{width:calc(3.4rem*var(--e));height:calc(3.4rem*var(--e));margin:calc(-1.7rem*var(--e)) 0 0 calc(-1.7rem*var(--e));animation:gerbe .75s cubic-bezier(.1,.7,.3,1) both}
+@keyframes gerbe{from{transform:rotate(var(--a)) translateX(2rem) scale(.3)}60%{opacity:1}to{transform:rotate(var(--a)) translateX(var(--d)) rotate(260deg) scale(.7);opacity:0}}
+.prise>*{top:54%}
+.rang,.qui,.chrono,.objet,.boucl{z-index:3}
+.halo{background:radial-gradient(ellipse at 50% 50%,transparent 54%,var(--k) 125%);animation:halo .7s ease-out both}
+@keyframes halo{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+.flash{background:var(--k);animation:halo .26s both}
+.prise b{width:calc(11rem*var(--e));height:calc(11rem*var(--e));margin:calc(-5.5rem*var(--e)) 0 0 calc(-5.5rem*var(--e));animation:prise 1.05s both}
+@keyframes prise{0%{transform:scale(.1) rotate(-50deg)}16%{transform:scale(1.35) rotate(10deg)}26%{transform:scale(.92) rotate(-4deg)}34%,58%{transform:scale(1);opacity:1}94%{transform:translate(var(--x),var(--y)) scale(.42);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.42);opacity:0}}
+.prise i,.lance i{width:calc(36rem*var(--e));height:calc(36rem*var(--e));margin:calc(-18rem*var(--e)) 0 0 calc(-18rem*var(--e));animation:rayons .8s ease-out both}
+@keyframes rayons{0%{transform:scale(.1);opacity:1}45%{transform:scale(1) rotate(24deg);opacity:.95}100%{transform:scale(1.2) rotate(46deg);opacity:0}}
+.rare i{animation-duration:1.1s;width:calc(60rem*var(--e));height:calc(60rem*var(--e));margin:calc(-30rem*var(--e)) 0 0 calc(-30rem*var(--e))}
+.gonfle i,.pop i{width:calc(46rem*var(--e));height:calc(46rem*var(--e));margin:calc(-23rem*var(--e)) 0 0 calc(-23rem*var(--e));animation:gonfle .75s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes gonfle{0%{transform:scale(.05);opacity:1}60%{opacity:1}100%{transform:scale(1.9);opacity:0}}
+.pop i{animation:pop .3s ease-in both}
+@keyframes pop{0%{transform:scale(1.2);opacity:1}55%{transform:scale(1.05)}100%{transform:scale(1.7);opacity:0}}
+.lache b,.lance b{width:calc(13rem*var(--e));height:calc(13rem*var(--e));margin:calc(-6.5rem*var(--e)) 0 0 calc(-6.5rem*var(--e))}
+.lache b{animation:lache .62s ease-in both}
+@keyframes lache{0%{transform:scale(.3)}30%{transform:scale(1.1) rotate(-14deg)}100%{transform:translateY(34rem) scale(2) rotate(30deg)}}
+.lance b{animation:lance .56s cubic-bezier(.2,.5,.5,1) both}
+@keyframes lance{0%{transform:translateY(22rem) scale(1.7)}100%{transform:translateY(-1rem) scale(.06) rotate(900deg);opacity:1}}
+.lance i{animation:rayons .34s .5s ease-out both}
+.vortex i{width:150vh;height:150vh;margin:-75vh 0 0 -75vh;animation:vortex .8s ease-in-out both}
+@keyframes vortex{0%{transform:scale(.05) rotate(0);opacity:1}45%{transform:scale(1.1) rotate(300deg);opacity:.9}100%{transform:scale(1.9) rotate(520deg);opacity:0}}
+.inverse i{animation-direction:normal;animation-name:vortexi}
+@keyframes vortexi{0%{transform:scale(1.9) rotate(0);opacity:0}30%{transform:scale(1.1) rotate(-300deg);opacity:.9}100%{transform:scale(.02) rotate(-760deg);opacity:.9}}
+.perdu b{width:calc(6rem*var(--e));height:calc(6rem*var(--e));transform-origin:50% 50%;animation:perdu .85s ease-in both}
+.perdu i{left:-40%;top:-40%;width:180%;height:180%;animation:gonfle .8s both}
+@keyframes perdu{0%{transform:translate(-50%,-50%)}25%{transform:translate(-50%,-70%) rotate(-16deg)}100%{transform:translate(-50%,16rem) rotate(80deg) scale(.6);opacity:0}}
+.taches u{margin:0;animation:tache 1s cubic-bezier(.4,0,.8,.6) both}
+@keyframes tache{0%{transform:scale(2.2);opacity:0}9%{transform:scale(.86);opacity:1}15%{transform:scale(1.06)}20%,45%{transform:none;opacity:1}100%{transform:translateY(9rem) scale(.9,1.5);opacity:0}}
+.etourdi u{top:32%;width:calc(4.4rem*var(--e));height:calc(4.4rem*var(--e));animation:orbite 1s linear infinite}
+@keyframes orbite{0%{transform:translate3d(16rem,0,0)}12.5%{transform:translate3d(11.3rem,2.3rem,0) scale(1.15)}25%{transform:translate3d(0,3.2rem,0) scale(1.25)}37.5%{transform:translate3d(-11.3rem,2.3rem,0) scale(1.15)}50%{transform:translate3d(-16rem,0,0)}62.5%{transform:translate3d(-11.3rem,-2.3rem,0) scale(.75)}75%{transform:translate3d(0,-3.2rem,0) scale(.65)}87.5%{transform:translate3d(11.3rem,-2.3rem,0) scale(.75)}100%{transform:translate3d(16rem,0,0)}}
+.pan svg{position:absolute;top:34%;width:calc(25rem*var(--e));animation:pan .62s both;overflow:visible}
+.pan.dr svg{right:1%}
+.pan.ga svg{left:1%}
+@keyframes pan{0%{transform:scale(.1) rotate(-30deg)}22%{transform:scale(1.2) rotate(7deg)}34%,72%{transform:scale(1) rotate(-5deg);opacity:1}100%{transform:scale(1.15) rotate(-5deg);opacity:0}}
+.trainard b{left:auto;right:0;top:auto;bottom:24%;width:calc(12rem*var(--e));height:calc(12rem*var(--e));animation:trainard 3.05s linear both}
+@keyframes trainard{0%{transform:translateX(100%)}12%{transform:translateX(0) rotate(-7deg)}24%{transform:translateX(-90%) rotate(6deg)}36%{transform:translateX(-180%) rotate(-7deg)}48%{transform:translateX(-270%) rotate(6deg)}60%{transform:translateX(-360%) rotate(-7deg)}72%{transform:translateX(-450%) rotate(6deg)}84%{transform:translateX(-540%) rotate(-7deg)}96%{opacity:1}100%{transform:translateX(-660%);opacity:0}}
+.feu{opacity:0;background-size:100% 100%;transform-origin:50% 100%;transition:opacity .2s}
+.feu.on{opacity:1;animation:feu .16s infinite alternate}
+@keyframes feu{from{transform:scale(1.03,1)}to{transform:scale(1.1,1.1)}}
+.lent{opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 44%,#6fdc4f 122%);transition:opacity .25s}
+.lent.on{opacity:1}
+.boue.on{animation:claque .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes claque{0%{transform:scale(1.7)}60%{transform:scale(.97)}100%{transform:none}}
+.msg,.leve{z-index:3}
+.absent{left:0;right:0;top:0;bottom:0;background:rgba(47,27,90,.88);display:none;align-items:center;justify-content:center;text-align:center;font-size:calc(2.2rem*var(--e));font-weight:800;padding:2rem;z-index:4}
+.absent.on{display:flex}
+.trait{position:absolute;background:var(--encre)}
+.carte{position:absolute}
+.classement{position:absolute;padding:1.6rem 2.6rem;display:flex;gap:1.6rem;align-items:center;background:radial-gradient(circle,rgba(255,255,255,.1) 24%,transparent 26%) 0 0/1.7rem 1.7rem,#1b9fb8}
+.classement ol{list-style:none;flex:1}
+.classement li{display:flex;align-items:center;gap:.8rem;font-size:1.8rem;font-weight:800;line-height:1;padding:.15rem .6rem .15rem .2rem;margin-bottom:.25rem;background:rgba(6,58,66,.55);border-radius:1.6rem}
+.classement li .visage{width:2.6rem;height:2.6rem;box-shadow:0 0 0 .22rem var(--c)}
+.classement li i{width:2.2rem;text-align:center;font:400 1.9rem/1 "Luckiest Guy",sans-serif;padding-top:.3rem;color:var(--jaune)}
+.classement li.ordi{color:#c8f2f6}
+.feux{position:absolute;left:50%;top:24%;transform:translateX(-50%);display:flex;gap:1.2rem;background:var(--jaune);border:.45rem solid var(--encre);border-radius:5rem;padding:1rem 1.6rem}
+.feux i{width:5.8rem;height:5.8rem;border-radius:50%;background:#6a4f2a;border:.4rem solid var(--encre)}
+.feux i.r{background:#ff3f55}
+.feux i.v{background:#4fe06a}
+.fin60{position:absolute;left:50%;top:1rem;transform:translateX(-50%);background:var(--rose);border:.32rem solid var(--encre);border-radius:2rem;font-weight:800;font-size:1.9rem;padding:.2rem 1.6rem 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

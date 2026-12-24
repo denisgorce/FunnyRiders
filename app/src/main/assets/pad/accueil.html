@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2fd0d4">
+<title>Funny Riders : connexion</title>
+<style>
+@font-face{font-family:"Luckiest Guy";src:url(/lib/luckiest.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:600;src:url(/lib/baloo-600.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-weight:800;src:url(/lib/baloo-800.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle,rgba(255,255,255,.16) 24%,transparent 26%) 0 0/20px 20px,linear-gradient(#2fd0d4,#1b9fb8) fixed;color:#063a42;font:600 1.12rem/1.3 "Baloo 2","Roboto",sans-serif;min-height:100vh;padding:1.6rem 1.4rem 2rem;max-width:34rem;margin:0 auto}
+h1{font:400 2.5rem/1 "Luckiest Guy",sans-serif;color:#ffcf3f;text-shadow:3px 3px 0 #17120f,-3px 3px 0 #17120f,3px -3px 0 #17120f,-3px -3px 0 #17120f,0 5px 0 #17120f;transform:rotate(-3deg);margin:1rem 0 1.4rem;text-align:center}
+h1 b{display:block;font-weight:400;white-space:nowrap;font-size:min(3.2rem,11.4vw);color:#ff8fc4}
+.borne{background:#fff6dc;color:#17120f;border:5px solid #ffdf7a;border-radius:1.4rem;box-shadow:0 0 0 4px #17120f,0 10px 0 4px rgba(23,18,15,.35);overflow:hidden}
+.borne header{background:linear-gradient(#ff8fc4,#ff3f8a);color:#fff;font:400 1.35rem/1 "Luckiest Guy",sans-serif;text-shadow:2px 2px 0 #17120f,-2px 2px 0 #17120f,2px -2px 0 #17120f,-2px -2px 0 #17120f;border-bottom:4px solid #17120f;text-align:center;padding:.9rem 1rem .6rem}
+.borne div{padding:1rem 1.2rem 1.3rem}
+ol{list-style:none;counter-reset:n;margin:1rem 0 1.2rem}
+li{counter-increment:n;display:flex;gap:.8rem;align-items:baseline;padding:.5rem 0;border-top:2px solid #ecdcae}
+li::before{content:counter(n);font:400 1.5rem/1 "Luckiest Guy",sans-serif;color:#ff3f8a}
+li b{font-weight:800}
+a.go{display:block;background:linear-gradient(#ffd24a,#ff971f);color:#fff;text-shadow:2px 2px 0 #17120f,-2px 2px 0 #17120f,2px -2px 0 #17120f,-2px -2px 0 #17120f;border:4px solid #17120f;border-radius:1.1rem;text-decoration:none;text-align:center;font:400 1.6rem/1 "Luckiest Guy",sans-serif;padding:1rem .9rem .75rem}
+a.go:active{background:#ff8f1c}
+.note{margin-top:1.4rem;font-size:1rem}
+#attente{padding:2rem 0;font-size:1.4rem;font-weight:800;text-align:center}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>MOTO SIMULATOR<b>FUNNY RIDERS!</b></h1>
+<p id="attente">Connexion à la TV…</p>
+<div id="aide" hidden>
+  <section class="borne"><header>Un avertissement à passer</header><div>
+    <p>Votre téléphone va signaler que la connexion n'est pas privée. C'est normal : la TV utilise son propre certificat.</p>
+    <ol id="etapes"></ol>
+    <a class="go" id="go" href="#">Continuer</a>
+  </div></section>
+  <p class="note">À faire une seule fois par téléphone, ou de temps en temps selon le navigateur. Le jeu reste sur votre Wi-Fi : rien ne passe par Internet. Cette liaison sécurisée est obligatoire pour lire le gyroscope.</p>
+</div>
+<script>
+(function () {
+  var u = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), h = location.hostname, S;
+  if (ios) S = ['Touchez <b>Afficher les détails</b>', 'Touchez <b>visiter ce site web</b>, en bas du texte', 'Confirmez avec <b>Visiter le site web</b>'];
+  else if (/Firefox/.test(u)) S = ['Touchez <b>Avancé</b>', 'Touchez <b>Accepter le risque et continuer</b>'];
+  else if (/SamsungBrowser/.test(u)) S = ['Touchez <b>Avancé</b>', 'Touchez <b>Continuer vers ' + h + '</b>'];
+  else S = ['Touchez <b>Paramètres avancés</b>', 'Touchez <b>Continuer vers le site ' + h + '</b>'];
+  document.getElementById('etapes').innerHTML = S.map(function (s) { return '<li><span>' + s + '</span></li>'; }).join('');
+  function aide() { document.getElementById('attente').hidden = true; document.getElementById('aide').hidden = false; }
+  fetch('/info').then(function (r) { return r.json(); }).then(function (i) {
+    if (!i.https) { document.getElementById('attente').textContent = "La TV n'a pas pu ouvrir la liaison sécurisée. Relancez l'application sur la TV."; return; }
+    var d = 'https://' + h + ':' + i.https + '/'; document.getElementById('go').href = d;
+    var fait = false, t = setTimeout(function () { if (!fait) { fait = true; aide(); } }, 2500);
+    // Certificat déjà accepté : accès direct
+    fetch(d + 'ping', { mode: 'no-cors', cache: 'no-store' }).then(function () { if (!fait) { fait = true; clearTimeout(t); location.replace(d); } }, function () { if (!fait) { fait = true; clearTimeout(t); aide(); } });
+  }).catch(function () { document.getElementById('attente').textContent = 'La TV ne répond pas. Vérifiez que le téléphone est sur le même Wi-Fi.'; });
+})();
+</script>
+</body>
+</html>
