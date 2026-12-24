@@ -2,7 +2,7 @@
 (function () {
   var $ = function (i) { return document.getElementById(i); }, B = document.body, id = '', ws = null, mode = '', essais = 0, lance = false;
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var gaz = 0, frein = 0, cabre = 0, angle = 0, tangage = 45, neutre = 45, haut = [0, 0, 1], capteur = false, maintien = 90, envoi = '', tEnvoi = 0, elan = 0, leveT = 0, tMouv = 0, hote = false, ecran = 'menu', tCal = 0, tacDir = 0, tacCab = 0, file = [], verrou = null, demandeV = false, filet = null, aide = false, wsOk = false, tenue = 'h', finVib = 0, prioVib = 0, voixT = null, avatar = '', pris = {}, rouvrir = false, fin30 = 0;
+  var gaz = 0, frein = 0, cabre = 0, angle = 0, tangage = 45, neutre = 45, haut = [0, 0, 1], capteur = false, maintien = 90, envoi = '', tEnvoi = 0, elan = 0, leveT = 0, tMouv = 0, hote = false, ecran = 'menu', tCal = 0, tacDir = 0, tacCab = 0, file = [], verrou = null, demandeV = false, filet = null, aide = false, wsOk = false, tenue = 'h', finVib = 0, prioVib = 0, voixT = null, sono = null, ouverte = false, suite = false, avatar = '', pris = {}, rouvrir = false, fin30 = 0;
   var PILOTES = [['leo', 'Léo', '#ffdf4d', '#fba92b'], ['lupo', 'Lupo', '#4cc4ee', '#3f86c4'], ['raptor', 'Raptor', '#6fa0ea', '#5a55b4'], ['tigrou', 'Tigrou', '#ffa24a', '#f4662c'], ['kong', 'Kong', '#c98cf0', '#8443bd'], ['croc', 'Croc', '#a4e06a', '#46a35c'], ['barnabe', 'Barnabé', '#5cb8ee', '#3f83c0'], ['reynard', 'Reynard', '#ff9a45', '#ef5a2a'], ['rambo', 'Rambo', '#ffd84a', '#f8a92c']];
 
   function lire(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -84,15 +84,16 @@
     if (o.t === 'bienvenue') { document.documentElement.style.setProperty('--c', o.couleur); hote = o.hote; if (o.avatar !== avatar) rouvrir = false; avatar = o.avatar; $('qui').textContent = o.nom; visage($('tetevisage'), avatar); B.classList.toggle('hote', hote); if (!ecran) ecran = 'menu'; peindre(); }
     else if (o.t === 'ecran') { if (ecran !== o.e) { ecran = o.e; if (o.e === 'course') { tCal = performance.now() + 2500; } if (o.e !== 'course') { lacher(); } peindre(); } }
     else if (o.t === 'calibrer') tCal = performance.now() + (Math.abs(tangage - neutre) > 14 ? 1600 : 900);
-    else if (o.t === 'fx') ressentir(o.k, o.o);
+    else if (o.t === 'fx') ressentir(o.k, o.o, o.p);
+    else if (o.t === 'musique') { sono = o; morceaux(); }
     else if (o.t === 'hud') { $('place').textContent = o.p + (o.p === 1 ? 'er' : 'e'); $('tour').textContent = o.fini ? 'Arrivé' : 'Tour ' + o.tour + '/' + o.tours + (o.b ? ', bouclier' : ''); var b = $('bonus'); b.disabled = !o.o; b.classList.toggle('pret', !!o.o); b.firstChild.textContent = o.o ? o.nomo : 'Pas de bonus'; fin30 = o.o ? o.r : 0; b.style.setProperty('--t', o.o ? (o.r / 30 * 100) + '%' : '0%'); b.classList.toggle('presse', !!o.o && o.r <= 8); $('reste').textContent = o.o ? o.r + ' s' : ''; }
     else if (o.t === 'fin') $('texte').textContent = 'Terminé : ' + o.p + (o.p === 1 ? 'er' : 'e');
     else if (o.t === 'avatars') { pris = o.pris || {}; if (o.refus) ressentir('refus'); galerie(); }
     else if (o.t === 'plein') alerter('Les 4 places sont prises. Attendez la prochaine partie.');
   }
   function peindre() {
-    var gal = (!avatar || rouvrir) && ecran !== 'course' && ecran !== 'pause' && ecran !== 'charge';
-    B.className = ecran + (tenue === 'v' ? ' vert' : '') + (hote ? ' hote' : '') + (capteur ? '' : ' sanscapteur') + (gal ? ' galerie' : ''); if (gal) galerie();
+    var gal = (!avatar || rouvrir) && ecran !== 'course' && ecran !== 'pause' && ecran !== 'charge'; if (ecran === 'course' || !hote) ouverte = false;
+    B.className = ecran + (tenue === 'v' ? ' vert' : '') + (hote ? ' hote' : '') + (capteur ? '' : ' sanscapteur') + (gal ? ' galerie' : ouverte ? ' sonotheque' : ''); if (gal) galerie();
     var T = { menu: hote ? 'Vous pilotez le menu' : 'Prêt. Le menu se pilote avec la télécommande ou le premier téléphone.', charge: 'Préparation du circuit. Prenez votre position de conduite.', attente: 'Course en cours. Vous jouerez à la prochaine.', pause: 'Pause' };
     if (T[ecran]) $('texte').textContent = T[ecran] + (aide && ecran === 'menu' ? " Allongez le délai de mise en veille dans les réglages du téléphone." : '');
   }
@@ -115,6 +116,16 @@
   }
   pedale('gaz', function (v) { gaz = v; }); pedale('frein', function (v) { frein = v; });
   function appui(n, f) { n.addEventListener('pointerdown', function (e) { e.preventDefault(); vibrer([25], 0); f(); }); }
+  appui($('klaxon'), function () { dire({ t: 'klaxon' }); });
+  // ---------- Musique, réservée au joueur 1 : morceau suivant en course, liste complète au menu et en pause ----------
+  function morceaux() {
+    if (!sono) return; var L = [['alea', 'Surprise', 'Au hasard']].concat(sono.liste, [['aucune', 'Sans musique', '']]);
+    $('morceaux').innerHTML = L.map(function (m) { var p = m[0] === 'alea' || m[0] === 'aucune'; return '<button type="button" data-m="' + m[0] + '" aria-pressed="' + (sono.choix === m[0]) + '">' + (p ? '<i>' + (m[0] === 'alea' ? '?' : '') + '</i>' : '<img src="/lib/musique/' + m[0] + '.webp" alt="">') + '<span><b>' + m[1] + '</b><small>' + (sono.joue === m[0] ? 'En cours' : m[2]) + '</small></span></button>'; }).join('');
+    if (suite) { suite = false; var c = sono.liste.filter(function (m) { return m[0] === sono.joue; })[0]; if (c) { var t = $('titre'); t.textContent = c[1]; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); } }
+  }
+  appui($('sono'), function () { if (ecran === 'course') { suite = true; dire({ t: 'musique', suivant: true }); } else { ouverte = true; peindre(); morceaux(); } });
+  appui($('fermer'), function () { ouverte = false; peindre(); });
+  $('morceaux').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b) return; vibrer([25], 0); dire({ t: 'musique', id: b.getAttribute('data-m') }); });
   appui($('bonus'), function () { dire({ t: 'bonus' }); }); appui($('pause'), function () { dire({ t: 'pause' }); });
   [].forEach.call(document.querySelectorAll('[data-k]'), function (b) { appui(b, function () { dire({ t: 'touche', k: b.getAttribute('data-k') }); }); });
   [].forEach.call(document.querySelectorAll('#tactile button'), function (b) {
@@ -122,7 +133,7 @@
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} m(true); }); ['pointerup', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { m(false); }); });
   });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  document.addEventListener('touchmove', function (e) { if (lance) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', function (e) { if (lance && !(e.target.closest && e.target.closest('#morceaux'))) e.preventDefault(); }, { passive: false });
 
   // ---------- Sensations : vibration, éclair de couleur, et ronflement si l'appareil ne vibre pas ----------
   // [priorité, couleur, motif en ms : vibre, pause, vibre...]
@@ -131,6 +142,8 @@
     'turbo': [4, '#ff9a24', [420, 30, 260, 30, 200, 40, 150, 50, 110, 60, 80, 70, 60, 80, 50]], 'huile': [3, '#a96af0', [70, 60, 70, 60, 70]], 'frein': [3, '#6fdc4f', [100, 40, 220]], 'boue': [3, '#b0713f', [160, 60, 80]],
     'echange': [5, '#ff5fa2', [40, 40, 60, 40, 90, 40, 130, 40, 180, 40, 420]], 'bouclierUse': [5, '#46c8ff', [260, 60, 90, 60, 60]], 'expire': [3, '#c9c4d4', [80, 140, 80]], 'refus': [1, '', [45, 45, 45, 45, 45]],
     'glisse': [5, '#a96af0', [90, 45, 90, 45, 90, 45, 90, 45, 90, 45, 90, 45, 90, 45, 90, 45, 90]], 'freinSubi': [5, '#6fdc4f', [380, 240, 380, 240, 380, 240, 380, 240, 300]], 'boueSubie': [5, '#b0713f', [340, 60, 70, 60, 70, 60, 70]], 'echangeSubi': [5, '#8f4fe0', [420, 40, 180, 40, 130, 40, 90, 40, 60]],
+    'bonus:gomme': [3, '#ff8fd0', [70, 50, 70, 50, 190]], 'bonus:fumee': [3, '#c9c4d8', [70, 50, 70, 50, 190]], 'gomme': [3, '#ff8fd0', [60, 50, 60, 50, 140]], 'fumee': [3, '#c9c4d8', [260]], 'gommeSubi': [5, '#ff8fd0', [300, 170, 300, 170, 300, 170, 300, 170, 300, 170, 200]], 'fumeeSubie': [5, '#a9a2bd', [420, 90, 160, 90, 160]],
+    'obstacle': [5, '#ff3f55', [460, 60, 160]], 'saut': [4, '', [120]], 'acrobatie': [4, '#ffcf2e', [30, 45, 40, 45, 50, 45, 60, 45, 70, 45, 80, 45, 90, 45, 100]], 'figure': [5, '#ffcf2e', [260, 60, 100, 50, 100, 50, 260]], 'atterrir': [4, '', [230]],
     'choc': [4, '#ffffff', [200, 40, 70]], 'sortie': [6, '#ff3f55', [650, 90, 260, 90, 120]], 'retombe': [2, '', [110]], 'feu': [1, '', [70]], 'go': [4, '#6fdc4f', [380]], 'arrivee': [6, '#ffcf2e', [120, 60, 120, 60, 120, 60, 450]], 'essai': [6, '#ffcf2e', [180, 80, 280]]
   };
   function vibrer(m, prio) { // un petit effet ne coupe pas un plus fort
@@ -142,7 +155,8 @@
     if (!voixT || voixT.state !== 'running') return; var T = voixT.currentTime + 0.01, g = voixT.createGain(), f = voixT.createBiquadFilter(), o = voixT.createOscillator(), q = voixT.createOscillator(), i; f.type = 'lowpass'; f.frequency.value = 900; o.type = 'square'; o.frequency.value = 118; q.type = 'sawtooth'; q.frequency.value = 163; g.gain.value = 0;
     o.connect(f); q.connect(f); f.connect(g); g.connect(voixT.destination); o.start(T); q.start(T); for (i = 0; i < m.length; i++) { var d = m[i] / 1000; if (i % 2 === 0) { g.gain.setTargetAtTime(0.5, T, 0.006); g.gain.setTargetAtTime(0, T + d, 0.012); } T += d; } o.stop(T + 0.1); q.stop(T + 0.1);
   }
-  function ressentir(k, plus) {
+  function ressentir(k, plus, p) {
+    if (k === 'bord') { var b = [], d = 0; p = p || 60; while (d < 430) { b.push(Math.round(p * 0.58), Math.round(p * 0.42)); d += p; } vibrer(b, 3); return; } // bandes rugueuses, plus serrées à grande vitesse
     var S = SENS[k + ':' + plus] || SENS[k]; if (!S) return; vibrer(S[2], S[0]);
     if (S[1]) { var e = $('eclat'); e.style.background = S[1]; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   }

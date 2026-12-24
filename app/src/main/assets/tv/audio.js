@@ -2,7 +2,11 @@
 var MORCEAUX = [
   { id: 'gaz', titre: 'Gaz, Gomme et Victoire', genre: 'Pop-punk' },
   { id: 'hairpin', titre: 'Hairpin Turn Mayhem', genre: 'Jazz cartoon' },
-  { id: 'winner', titre: "Winner's Lap", genre: 'Synthwave arcade' }
+  { id: 'winner', titre: "Winner's Lap", genre: 'Synthwave arcade' },
+  { id: 'bone', titre: 'Throttle and Bone', genre: 'Ambiance ferraille et ténèbres' },
+  { id: 'sable', titre: 'Sable et Vitesse', genre: 'Ambiance plage, aloha !' },
+  { id: 'guirlandes', titre: 'Plein gaz sous les guirlandes', genre: 'Ambiance Noël' },
+  { id: 'acier', titre: 'Рёв стальных сердец', genre: "Cœurs d'acier, en russe" }
 ];
 var SON = (function () {
   var ctx = null, maitre = null, bruit = null, moteurs = [], volume = 0.8;
@@ -28,14 +32,15 @@ var SON = (function () {
     if (!ctx) { demande = id; return; }
     if (id === demande && !force) return; demande = id; tirage = null;
     if (id === 'alea') { var L = MORCEAUX.filter(function (m) { return m.id !== joue; }); id = L[Math.floor(Math.random() * L.length)].id; tirage = id; }
-    if (id === 'aucune' || !id) { joue = ''; gainM.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(function () { if (!joue) lecteur.pause(); }, 700); return; }
+    if (id === 'aucune' || !id) { joue = ''; prevenir(); gainM.gain.setTargetAtTime(0, ctx.currentTime, 0.15); setTimeout(function () { if (!joue) lecteur.pause(); }, 700); return; }
     if (id === joue && !lecteur.paused) { niveau(); return; }
-    joue = id; gainM.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    joue = id; prevenir(); gainM.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
     (cache[id] ? Promise.resolve(cache[id]) : fetch('/lib/musique/' + id + '.m4a').then(function (r) { return r.blob(); })).then(function (b) {
       if (joue !== id) return; cache = {}; cache[id] = b;
       if (blob) URL.revokeObjectURL(blob); blob = URL.createObjectURL(b); lecteur.src = blob; lecteur.loop = !tirage; var p = lecteur.play(); if (p && p.catch) p.catch(function () {}); niveau();
     }).catch(function () {});
   }
+  function prevenir() { setTimeout(function () { if (SON.surMorceau) SON.surMorceau(joue); }, 0); }
   function niveau() { if (gainM) gainM.gain.setTargetAtTime(joue ? volM * (enCourse ? 0.46 : 0.4) : 0, ctx.currentTime, 0.25); }
   function lirePouls() { // énergie des basses, 0 à 1, pour faire danser le décor
     var t = performance.now(); if (t - tPouls < 12) return pouls; var dt = Math.min(0.1, (t - tPouls) / 1000); tPouls = t;
@@ -108,6 +113,18 @@ var SON = (function () {
     'prise:frein': [0.8, -1.5, function () { montee(ATTRAPE, 0.05, 0.2); ligne(0.24, 0.5, [980, 760, 250], 'triangle', 0.26, { trem: 7, prof: 16 }); }],
     'prise:boue': [0.8, 3.5, function () { montee(ATTRAPE, 0.05, 0.2); flac(0.26, 0.3); }],
     'prise:echange': [1.7, 0, function () { for (var i = 0; i < 15; i++) cloche([523, 587, 659, 784, 880][i % 5] * Math.pow(2, Math.floor(i / 5)), i * 0.05, 0.5, 0.12, 2); [523, 659, 784, 1047].forEach(function (f) { note(f, 0.78, 0.75, 'square', 0.055); cloche(f * 2, 0.78, 1, 0.08, 2); }); souffle(0.76, 1, 6000, 3500, 0.16, 0.6); }],
+    'prise:gomme': [0.8, -2.5, function () { montee(ATTRAPE, 0.05, 0.2); ligne(0.24, 0.42, [230, 300, 640], 'sine', 0.3, { trem: 9, prof: 14 }); souffle(0.66, 0.06, 1800, 700, 0.5); note(560, 0.66, 0.08, 'triangle', 0.24, 190); }],
+    'prise:fumee': [0.8, 4, function () { montee(ATTRAPE, 0.05, 0.2); souffle(0.22, 0.7, 500, 2200, 0.3, 0.8); souffle(0.5, 0.5, 2400, 600, 0.2, 0.8); }],
+    'gomme': [0.9, 0, function () { ligne(0, 0.5, [150, 210, 170, 420], 'sawtooth', 0.2, { f: [500, 1500, 700, 2200], q: 3 }); grave(0.42, 190, 60, 0.2, 0.45); [0.46, 0.56, 0.68].forEach(function (t, i) { ligne(t, 0.16, [300 + i * 90, 620 + i * 120], 'sine', 0.24); }); }],
+    'gommeSubi': [1.6, 0, function () { flac(0, 0.4); ligne(0.12, 0.85, [440, 260, 330, 120], 'sawtooth', 0.22, { f: [1500, 600, 1100, 260], q: 3.6, trem: 7, prof: 12 }); ligne(0.95, 0.42, [180, 240, 520], 'sine', 0.26); souffle(1.36, 0.07, 2000, 700, 0.6); note(480, 1.36, 0.09, 'triangle', 0.26, 160); }],
+    'fumee': [1, 6, function () { grave(0, 130, 46, 0.3, 0.55); souffle(0, 1, 2600, 420, 0.5, 0.5); souffle(0.1, 0.9, 900, 300, 0.36, 0.7); }],
+    'fumeeSubie': [1.4, 0, function () { souffle(0, 1.2, 350, 1600, 0.5, 0.6); grave(0, 120, 50, 0.3, 0.45); [0.5, 0.72, 1.02].forEach(function (t, i) { souffle(t, 0.09, 700, 320, 0.7, 2); ligne(t, 0.13, [260 - i * 20, 150], 'sawtooth', 0.22, { f: [900, 400], q: 2 }); }); }],
+    'obstacle': [0.6, 0, function () { grave(0, 190, 44, 0.3, 0.66); souffle(0, 0.16, 2400, 500, 0.6, 0.6); cloche(300, 0, 0.35, 0.18, 1.43); ligne(0.06, 0.5, [260, 820, 380, 700], 'triangle', 0.24); ligne(0.3, 0.5, [900, 1700, 400], 'sine', 0.16); }],
+    'saut': [0.4, 0, function () { ligne(0, 0.5, [170, 420, 760], 'triangle', 0.3); souffle(0, 0.6, 500, 2600, 0.3, 0.9); }],
+    'acrobatie': [1, 0, function () { [0, 0.22, 0.44, 0.66].forEach(function (t, i) { souffle(t, 0.2, 700 + i * 250, 2600 + i * 300, 0.42, 1.6); }); ligne(0, 0.95, [330, 700, 520, 1100], 'sine', 0.2, { trem: 12, prof: 30 }); }],
+    'figure': [1.5, 4, function () { grave(0, 160, 50, 0.22, 0.5); [784, 988, 1175, 1568].forEach(function (f, i) { note(f, 0.04 + i * 0.07, i === 3 ? 0.6 : 0.14, 'square', 0.07); cloche(f, 0.04 + i * 0.07, 0.5, 0.13, 2); }); foule(0.1, 1.5, 0.34); }],
+    'atterrir': [0.3, 0, function () { grave(0, 170, 44, 0.24, 0.6); souffle(0, 0.12, 1500, 500, 0.4, 0.8); ligne(0.04, 0.26, [160, 330, 210], 'triangle', 0.22); }],
+    'bord': [0, 1, function () { for (var i = 0; i < 9; i++) { note(92, i * 0.042, 0.032, 'square', 0.3, 70); souffle(i * 0.042, 0.022, 900, 420, 0.4, 0.8); } }],
     'turbo': [1.7, 0, function () { grave(0, 170, 38, 0.55, 0.62); souffle(0, 0.16, 2600, 700, 0.55, 0.6); souffle(0.05, 1.7, 420, 4200, 0.4, 1.1); ligne(0.04, 1.5, [85, 210, 560], 'sawtooth', 0.17, { f: [500, 2600, 3600] }); ligne(0.04, 1.5, [128, 316, 842], 'square', 0.06, { f: [500, 2600, 3600] }); }],
     'huile': [0.7, 0, function () { flac(0, 0.34); ligne(0.04, 0.42, [760, 300, 170], 'sine', 0.24); [0.2, 0.31, 0.46, 0.6].forEach(function (t, i) { goutte(t, 330 - i * 48, 0.3); }); }],
     'frein': [0.8, 0, function () { ligne(0, 0.3, [2300, 900, 190], 'sawtooth', 0.17, { f: [5200, 900] }); ligne(0.17, 0.34, [2500, 900, 150], 'square', 0.11, { f: [5200, 800] }); grave(0, 150, 60, 0.2, 0.4); cloche(230, 0.44, 0.7, 0.24, 2.76); }],
@@ -123,10 +140,28 @@ var SON = (function () {
     'retombe': [0.2, 7, function () { grave(0, 140, 48, 0.17, 0.5); souffle(0.01, 0.08, 1500, 900, 0.26, 3); }],
     'expire': [0.5, 0, function () { souffle(0, 0.5, 2200, 260, 0.34, 1.2); ligne(0, 0.55, [720, 520, 210], 'triangle', 0.24, { trem: 9, prof: 18 }); }]
   };
+  function foule(t, d, g) { // public en délire
+    souffle(t, d, 900, 1300, g * 0.9, 0.7); souffle(t + 0.05, d * 0.9, 1900, 1500, g * 0.5, 1.2); for (var i = 0; i < 7; i++) ligne(t + Math.random() * d * 0.4, 0.4 + Math.random() * 0.4, [380 + Math.random() * 260, 620 + Math.random() * 380, 430], 'sawtooth', g * 0.09, { f: [900, 1700, 1000], bande: 1, q: 2, trem: 7, prof: 16 });
+  }
+  // Un klaxon par pilote
+  function cuivre(t, d, f, g) { ligne(t, d, [f * 0.97, f, f], 'sawtooth', g, { f: [700, 2600, 1800], q: 1.4, tenue: 0.85 }); ligne(t, d, [f * 0.97, f * 1.006, f * 1.006], 'square', g * 0.4, { f: [600, 1900, 1300], tenue: 0.85 }); }
+  var KLAXONS = {
+    leo: function () { cuivre(0, 0.12, 392, 0.3); cuivre(0.14, 0.12, 523, 0.3); cuivre(0.28, 0.55, 659, 0.32); cuivre(0.28, 0.55, 784, 0.18); }, // fanfare royale
+    lupo: function () { ligne(0, 0.95, [150, 470, 560, 520, 170], 'sawtooth', 0.36, { f: [700, 2300, 2600, 2200, 600], q: 2.4, trem: 34, prof: 26, tenue: 0.8 }); }, // aouga
+    raptor: function () { [0, 0.17].forEach(function (t) { ligne(t, 0.11, [1180, 1240], 'square', 0.17, { tenue: 0.9 }); ligne(t, 0.11, [1480, 1540], 'square', 0.1, { tenue: 0.9 }); }); }, // bip bip
+    tigrou: function () { [0, 0.24].forEach(function (t) { ligne(t, 0.19, [430, 560, 390], 'sawtooth', 0.5, { f: [900, 1500, 800], bande: 1, q: 3 }); souffle(t, 0.05, 1600, 900, 0.2); }); }, // poire en caoutchouc
+    kong: function () { [139, 175, 208, 278].forEach(function (f, i) { ligne(0, 0.95, [f * 0.94, f, f, f * 0.97], 'sawtooth', 0.2 - i * 0.02, { f: [500, 1500, 1500, 600], tenue: 0.86 }); }); }, // camion
+    croc: function () { [[0, 392], [0.12, 392], [0.24, 392], [0.36, 523], [0.6, 659]].forEach(function (n, i) { cuivre(n[0], i > 2 ? 0.22 : 0.1, n[1], 0.28); }); }, // klaxon mexicain
+    barnabe: function () { [98, 147, 196].forEach(function (f, i) { ligne(0, 1.05, [f * 0.9, f, f, f * 0.95], 'sawtooth', 0.3 - i * 0.05, { f: [260, 820, 820, 300], q: 2, tenue: 0.85 }); }); }, // corne de brume
+    reynard: function () { [440, 587, 740, 880, 740, 880].forEach(function (f, i) { cuivre(i * 0.105, i === 5 ? 0.3 : 0.1, f, 0.24); }); }, // sportive italienne
+    rambo: function () { [0, 0.42].forEach(function (t) { for (var i = 0; i < 7; i++) cloche(1960, t + i * 0.045, i === 6 ? 0.5 : 0.09, 0.2, 2.76); }); } // sonnette de vélo
+  };
+  function klaxon(id, pan) { if (!ctx || !KLAXONS[id]) return; var b = panner(pan || 0), r = ctx.createGain(); r.gain.value = { tigrou: 1.9, rambo: 1.35, raptor: 1.15 }[id] || 0.85; b.connect(r); r.connect(fxG); cible = b; try { KLAXONS[id](); } catch (e) {} cible = null; setTimeout(function () { r.disconnect(); }, 3000); creuser(0.7); }
+  function creuser(d) { var T = ctx.currentTime; if (T + d > tCreux) { tCreux = T + d; creux.gain.cancelScheduledValues(T); creux.gain.setTargetAtTime(0.38, T, 0.03); creux.gain.setTargetAtTime(1, tCreux, 0.18); } } // la musique s'efface un instant
   function fx(n, pan) { // pan : côté de l'écran du joueur concerné
     var F = FX[n], T = ctx && ctx.currentTime; if (!ctx || !F || T - (derniers[n + pan] || -9) < 0.3) return; derniers[n + pan] = T;
     var b = panner(pan || 0), r = ctx.createGain(); r.gain.value = Math.pow(10, F[1] / 20); b.connect(r); r.connect(fxG); b.echo = /^prise|bouclierUse|echange/.test(n); cible = b; try { F[2](); } catch (e) {} cible = null; setTimeout(function () { r.disconnect(); }, 4000);
-    if (T + F[0] > tCreux) { tCreux = T + F[0]; creux.gain.cancelScheduledValues(T); creux.gain.setTargetAtTime(0.38, T, 0.03); creux.gain.setTargetAtTime(1, tCreux, 0.18); } // la musique s'efface un instant
+    if (F[0]) creuser(F[0]);
   }
   var CRIS = {
     lion: function () { voix([170, 210, 120, 70], 1.0, 'sawtooth', 0.3, 31, 34, [500, 900, 350], 1.2); souffle(0, 0.9, 700, 200, 0.24, 0.9); },
@@ -152,7 +187,7 @@ var SON = (function () {
     volume: function (v) { volume = v; if (maitre) maitre.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },
     musique: musique, volumeMusique: function (v) { volM = v; niveau(); }, course: function (b) { enCourse = b; niveau(); }, pouls: lirePouls,
     enCours: function () { return joue; }, etat: function () { return { joue: joue, pause: lecteur ? lecteur.paused : true, t: lecteur ? lecteur.currentTime : 0, ctx: ctx && ctx.state, gain: gainM && gainM.gain.value }; },
-    fx: fx, noms: function () { return Object.keys(FX); },
+    fx: fx, klaxon: klaxon, surMorceau: null, noms: function () { return Object.keys(FX); },
     effet: function (n) { if (!ctx || !EFFETS[n]) return; if (!plus) { plus = ctx.createGain(); plus.gain.value = 1.8; plus.connect(fxG); } cible = plus; try { EFFETS[n](); } catch (e) {} cible = null; },
     cri: function (n) { if (ctx && CRIS[n]) try { CRIS[n](); } catch (e) {} },
     moteurs: function (pans) { moteurs.forEach(function (m) { m.stop(); }); moteurs = []; if (ctx) pans.forEach(function (p) { moteurs.push(new Moteur(p, 1 / Math.pow(pans.length, 0.55))); }); },

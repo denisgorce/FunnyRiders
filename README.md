@@ -29,6 +29,7 @@ Sans réglage, GitHub crée une clé et la garde en cache. Si aucun envoi n'a li
 | Bouton Frein | Freiner |
 | Relever le téléphone | Cabrer, pour attraper les éclats « ? » suspendus |
 | Bouton rond | Utiliser le bonus |
+| Bouton rose | Klaxonner, avec un son propre à chaque pilote |
 
 La position neutre est calée pendant les feux de départ. En sortie de piste, la moto repart à l'arrêt au centre de la route.
 
@@ -39,11 +40,32 @@ Un bonus attrapé doit servir dans les **30 secondes**, sinon il est perdu. Le c
 | Bonus | Effet |
 | --- | --- |
 | Turbo | Forte accélération pendant 2,4 s |
-| Bouclier | Actif tout de suite, 30 s au plus ; évite la remise à l'arrêt à la prochaine sortie de piste |
+| Bouclier | Actif tout de suite, 30 s au plus ; encaisse la prochaine sortie de piste ou le prochain obstacle |
+| Chewing-gum | Ralentit tous les autres pilotes pendant 3,5 s, devant comme derrière |
+| Fumée | Cache la route sur l'écran de tous les autres pendant 5 s |
 | Tache d'huile | Posée derrière la moto, fait glisser celui qui passe dessus |
 | Ralentisseur | Bride pendant 3 s toutes les motos placées devant |
 | Boue | Salit l'écran de toutes les motos placées devant |
 | Échange | Très rare (3 %), jamais pour le premier : prend la place du premier |
+
+### Niveaux de jeu
+
+Réglage **Niveau de jeu**, avant la course.
+
+| Niveau | Conduite |
+| --- | --- |
+| Très facile | Sortie de route impossible : au bord, la moto ralentit jusqu'à 54 km/h et le téléphone vibre comme sur des bandes rugueuses. Direction et freinage très assistés, obstacles moins pénalisants |
+| Facile | Direction et freinage assistés |
+| Normal | Direction légèrement assistée |
+| Expert | Presque aucune aide |
+
+### Obstacles et rampes
+
+- **Obstacles** : 2 sortes par circuit, placés autrement à chaque course, avec toujours un passage libre. Un choc fait perdre plus de la moitié de la vitesse. En turbo, la moto les pulvérise.
+- **Rampes** : 3 ou 4 par circuit, repérées par un carré jaune sur le plan. Elles permettent de sauter par-dessus les obstacles.
+- **Figures** : relever le téléphone sur la rampe. Téléphone droit : salto arrière. Téléphone penché : vrille de ce côté. Une figure donne un mini turbo à l'atterrissage.
+
+### Effets
 
 Chaque bonus a son propre son et son propre effet à l'écran quand il est attrapé, utilisé ou subi. La musique baisse un instant pour laisser passer l'effet.
 
@@ -55,7 +77,7 @@ Chaque bonus a son propre son et son propre effet à l'écran quand il est attra
 
 ### Bande son
 
-Menu **Bande son** : Gaz, Gomme et Victoire, Hairpin Turn Mayhem, Winner's Lap, Surprise (au hasard) ou Sans musique. Le choix est aussi possible depuis la pause. Le décor danse sur les basses du morceau. Volumes de la musique et des effets séparés dans **Réglages**.
+Menu **Bande son** : 7 morceaux, Surprise (au hasard) ou Sans musique. Le joueur 1 a aussi un bouton musique sur son téléphone : liste complète au menu et en pause, morceau suivant pendant la course. Le choix est aussi possible depuis la pause. Le décor danse sur les basses du morceau. Volumes de la musique et des effets séparés dans **Réglages**.
 
 ### Menus
 
@@ -83,11 +105,12 @@ Tout est dans `app/src/main/assets`.
 | Fichier | Contenu |
 | --- | --- |
 | `tv/track.js` | Tracé, largeur et nom des circuits |
-| `tv/sim.js` | Physique, bonus, adversaires, points (`REGLES`, dont `bonusDuree`, `AIDES`, `BONUS`) |
+| `tv/sim.js` | Physique, bonus, adversaires, points (`REGLES`, dont `bonusDuree`, `AIDES`, `BONUS`, `RAMPE`) |
+| `tv/obstacles.js` | Formes des obstacles et des rampes |
 | `tv/perso.js` | Les 9 pilotes : couleurs, cris, modèles 3D |
 | `tv/world.js`, `tv/tex.js` | Décors, publicités, textures |
 | `tv/bike.js` | Guidon et motos |
-| `tv/audio.js` | Liste des morceaux (`MORCEAUX`), cris, sons des bonus et des chocs (`FX`) |
+| `tv/audio.js` | Liste des morceaux (`MORCEAUX`), cris, sons des bonus et des chocs (`FX`), klaxons (`KLAXONS`) |
 | `tv/fx.js` | Effets spéciaux : particules et animations par joueur |
 | `tv/main.js`, `tv/tv.css` | Menus, écran partagé, affichage |
 | `pad/` | Manette et galerie sur téléphone ; motifs de vibration dans `SENS` (`pad.js`) |

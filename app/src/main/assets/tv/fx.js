@@ -1,7 +1,7 @@
 // Effets spéciaux des bonus et des impacts : particules dans le décor (EFX.jet) et animations par joueur (EFX.ecran)
 var EFX = (function () {
-  var N = 460, CEL = 128, FORMES = ['etoile', 'bouffee', 'goutte', 'flamme', 'anneau', 'eclat', 'bulle', 'eclair', 'tache', 'confetti', 'spirale', 'tortue', 'boule', 'huile'];
-  var COUL = { turbo: '#ffcf2e', bouclier: '#46c8ff', huile: '#a96af0', frein: '#6fdc4f', boue: '#b0713f', echange: '#ff5fa2' };
+  var N = 460, CEL = 128, FORMES = ['etoile', 'bouffee', 'goutte', 'flamme', 'anneau', 'eclat', 'bulle', 'eclair', 'tache', 'confetti', 'spirale', 'tortue', 'boule', 'huile', 'boulegum'];
+  var COUL = { turbo: '#ffcf2e', bouclier: '#46c8ff', huile: '#a96af0', frein: '#6fdc4f', boue: '#b0713f', echange: '#ff5fa2', gomme: '#ff8fd0', fumee: '#c9c4d8' };
   var vifs = [], atlas = null, mesh = null, B = null, nQ = 0, img = {}, monde = null, tmp = {}, tR = 0;
 
   // ---------- Images ----------
@@ -42,13 +42,25 @@ var EFX = (function () {
         g.lineTo(60 * n[1], 290); g.closePath(); if (n[2]) { g.lineWidth = n[2]; g.strokeStyle = TEX.ENCRE; g.stroke(); } g.fillStyle = n[0]; g.fill(); g.restore(); });
     }); return img.feu = 'url(' + c.toDataURL() + ')';
   }
+  function volute(n) { // gros nuage de fumée, contour encré
+    if (img['v' + n]) return img['v' + n]; var c = TEX.toile(300, 240), g = c.getContext('2d'), h = hasard(60 + n), b = [], i; for (i = 0; i < 9; i++) { var a = i * 0.7 + h(); b.push([150 + Math.cos(a) * 78 * h(), 122 + Math.sin(a) * 52 * h(), 46 + h() * 26]); }
+    [[7, TEX.ENCRE], [0, ['#b7b1c8', '#cbc6da', '#a9a2bd'][n % 3]]].forEach(function (s) { g.fillStyle = s[1]; b.forEach(function (q) { g.beginPath(); g.arc(q[0], q[1], q[2] + s[0], 0, 7); g.fill(); }); });
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = ['#d3cee0', '#e2deec', '#c4bed4'][n % 3]; b.forEach(function (q) { g.beginPath(); g.arc(q[0] - 8, q[1] - 13, q[2] * 0.82, 0, 7); g.fill(); }); g.fillStyle = 'rgba(66,42,88,.14)'; g.beginPath(); g.ellipse(150, 236, 170, 62, 0, 0, 7); g.fill(); return img['v' + n] = 'url(' + c.toDataURL() + ')';
+  }
+  // Fumée sur l'écran : la route ne se devine plus que par les trous
+  function brume() { var P = [[50, 47, 1.05], [22, 38, 0.95], [79, 37, 1], [33, 69, 0.9], [68, 70, 0.95], [6, 66, 0.9], [95, 68, 0.9]]; return P.map(function (p, i) { return '<u style="left:' + p[0] + '%;top:' + p[1] + '%;--z:' + p[2] + ';animation-duration:' + (2.3 + i % 4 * 0.6).toFixed(1) + 's;animation-delay:-' + (i * 0.7).toFixed(1) + 's;background-image:' + volute(i % 3) + '"></u>'; }).join(''); }
+  function glu() { // filets de chewing-gum en haut et en bas de l'écran
+    if (img.glu) return img.glu; var c = TEX.toile(480, 270), g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round';
+    [[TEX.ENCRE, 7], ['#ff8fd0', 0], ['#ffc4e6', -7]].forEach(function (s, k) { var h = hasard(9), i; g.fillStyle = g.strokeStyle = s[0]; [0, 1].forEach(function (bas) { for (i = 0; i < 17; i++) { var x = i * 30 + (h() - 0.5) * 16, l = (bas ? 26 : 22) + h() * h() * 74, r = 9 + h() * 9, y = bas ? 270 : 0, d = bas ? -1 : 1; if (k === 2) { g.globalAlpha = 0.8; r *= 0.42; x -= 4; l *= 0.8; } g.beginPath(); g.moveTo(x - 24 - s[1], y - d * 12); g.quadraticCurveTo(x - r - s[1], y + d * 6, x - r - s[1], y + d * l); g.arc(x, y + d * l, Math.max(1, r + s[1]), Math.PI, 0, bas === 0); g.quadraticCurveTo(x + r + s[1], y + d * 6, x + 24 + s[1], y - d * 12); g.closePath(); if (k !== 2 || i % 2) g.fill(); } }); g.globalAlpha = 1; });
+    return img.glu = 'url(' + c.toDataURL() + ')';
+  }
   function preparer() { // tout est dessiné pendant le chargement, rien en pleine course
     Object.keys(COUL).forEach(function (k) { rayons(COUL[k]); }); brasier(); tourbillon('#ff5fa2', '#ffcf3f'); tourbillon('#5a2f9a', '#19c0c9');
-    image('etoile', '#ffcf2e', 72); image('etoile', '#ff8fc4', 72); image('eclat', '#8fe0ff', 72); image('bulle', '#8fe0ff', 256); image('tache', '#7a4a24', 160); image('tache', '#6a35b8', 160); image('bouffee', '#e8e4f0', 128);
+    image('etoile', '#ffcf2e', 72); image('etoile', '#ff8fc4', 72); image('eclat', '#8fe0ff', 72); image('bulle', '#8fe0ff', 256); image('tache', '#7a4a24', 160); image('tache', '#6a35b8', 160); image('bouffee', '#e8e4f0', 128); image('bulle', '#ff8fd0', 256); image('anneau', '#ffffff', 128); image('confetti', '#ffcf2e', 72); glu(); volute(0); volute(1); volute(2);
     if (atlas) return;
     var c = TEX.toile(CEL * 4, CEL * 4), g = c.getContext('2d'); FORMES.forEach(function (k, i) { g.save(); g.translate(i % 4 * CEL, Math.floor(i / 4) * CEL); forme(g, k, CEL); g.restore(); });
     atlas = TEX.texture(c);
-    [['tortue', 'frein'], ['boule', 'boue'], ['huile', 'huile']].forEach(function (o) { var i = new Image(), n = FORMES.indexOf(o[0]); i.onload = function () { g.drawImage(i, n % 4 * CEL + 8, Math.floor(n / 4) * CEL + 8, CEL - 16, CEL - 16); atlas.needsUpdate = true; }; i.src = 'data:image/svg+xml,' + encodeURIComponent(icone(o[1]).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" ')); });
+    [['tortue', 'frein'], ['boule', 'boue'], ['huile', 'huile'], ['boulegum', 'gomme']].forEach(function (o) { var i = new Image(), n = FORMES.indexOf(o[0]); i.onload = function () { g.drawImage(i, n % 4 * CEL + 8, Math.floor(n / 4) * CEL + 8, CEL - 16, CEL - 16); atlas.needsUpdate = true; }; i.src = 'data:image/svg+xml,' + encodeURIComponent(icone(o[1]).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" ')); });
   }
 
   // ---------- Particules ----------
@@ -81,9 +93,11 @@ var EFX = (function () {
     if (!mesh) return; nQ = 0; tR += dt; var P = course.piste, i, k = 0;
     course.motos.forEach(function (m, j) { // effets qui durent, visibles par les autres joueurs
       function pt(av, co, h) { return P.point(m.dist + av, m.d + co, h, tmp); }
-      if (m.bouclier) { pt(0, -Math.sin(m.lean) * 0.4, 1.05); quad(tmp.x, tmp.y, tmp.z, 1.55 + Math.sin(tR * 6 + j) * 0.05, 0, 6, rgb(m.bouclierT < 6 && Math.floor(tR * 6) % 2 ? '#ffffff' : '#7fdcff'), 0.85); }
-      if (m.turboT > 0) { m.fxT = (m.fxT || 0) + dt * 46; while (m.fxT > 1) { m.fxT--; jet(m, { n: 1, f: 'flamme', c: [['#ffe45a', '#ff9a24', '#ff4f3a', '#ff5fa2'][Math.floor(al(0, 4))]], t: [0.42, 0.08], v: 0.34, av: -1.15, haut: 0.55, flou: 0.16, suit: 0.72, disp: 1.2, saut: 1, op: 0.95 }); } }
+      if (m.bouclier) { pt(0, -Math.sin(m.lean) * 0.4, 1.05 + m.z); quad(tmp.x, tmp.y, tmp.z, 1.55 + Math.sin(tR * 6 + j) * 0.05, 0, 6, rgb(m.bouclierT < 6 && Math.floor(tR * 6) % 2 ? '#ffffff' : '#7fdcff'), 0.85); }
+      if (m.turboT > 0) { m.fxT = (m.fxT || 0) + dt * 46; while (m.fxT > 1) { m.fxT--; jet(m, { n: 1, f: 'flamme', c: [['#ffe45a', '#ff9a24', '#ff4f3a', '#ff5fa2'][Math.floor(al(0, 4))]], t: [0.42, 0.08], v: 0.34, av: -1.15, haut: 0.55 + m.z, flou: 0.16, suit: 0.72, disp: 1.2, saut: 1, op: 0.95 }); } }
       if (m.huileT > 0 || m.boueT > 0) { m.fxS = (m.fxS || 0) + dt * 16; while (m.fxS > 1) { m.fxS--; jet(m, m.huileT > 0 ? { n: 1, f: 'bouffee', c: ['#d9c8f5', '#ffffff'], t: [0.25, 0.9], v: 0.6, av: -0.8, haut: 0.2, suit: 0.4, disp: 1.5, saut: 1.4, op: 0.8 } : { n: 1, f: 'goutte', c: ['#8a5630', '#b0713f'], t: [0.13, 0.06], v: 0.5, haut: 1.5, flou: 0.45, suit: 0.7, g: 9, droit: 1 }); } }
+      if (m.fumeeT > 0 || m.gommeT > 0) { m.fxG = (m.fxG || 0) + dt * 14; while (m.fxG > 1) { m.fxG--; jet(m, m.fumeeT > 0 ? { n: 1, f: 'bouffee', c: ['#c9c4d8', '#a9a2bd'], t: [0.35, 0.95], v: 0.7, haut: 1.5, flou: 0.6, suit: 0.85, saut: 0.8, op: 0.85 } : { n: 1, f: 'goutte', c: ['#ff8fd0', '#ffb8e2'], t: [0.16, 0.05], v: 0.5, haut: 0.4, flou: 0.4, suit: 0.55, saut: 1.4, g: 8, droit: 1 }); } }
+      if (m.figure) { m.fxA = (m.fxA || 0) + dt * 30; while (m.fxA > 1) { m.fxA--; jet(m, { n: 1, f: 'etoile', c: [FETE[Math.floor(al(0, 4))]], t: [0.24, 0.05], v: 0.6, haut: m.z + 1, flou: 0.6, suit: 0.8 }); } }
       if (m.freinT > 0) { pt(0, -0.95, 1.95 + Math.abs(Math.sin(tR * 5)) * 0.18); quad(tmp.x, tmp.y, tmp.z, 0.5, Math.sin(tR * 5) * 0.15, 11, rgb('#ffffff'), 1); }
       if (m.resetT > 0) for (i = 0; i < 5; i++) { var w = tR * 5 + i * 1.2566; pt(Math.cos(w) * 0.55, Math.sin(w) * 0.55, 2.35); quad(tmp.x, tmp.y, tmp.z, 0.17, w, 0, rgb(i % 2 ? '#ff8fc4' : '#ffcf2e'), 1); }
     });
@@ -110,6 +124,15 @@ var EFX = (function () {
     else if (type === 'glisse') jet(m, { n: 12, f: 'goutte', c: ['#a96af0', '#6a35b8'], t: [0.2, 0.06], v: 0.7, haut: 0.3, disp: 5, saut: 3.4, g: 10, droit: 1 });
     else if (type === 'sortie') { jet(m, { n: 12, f: 'bouffee', c: ['#fff6dc', monde.th.route.gravier], t: [0.4, 1.5], v: 0.9, haut: 0.5, flou: 0.6, disp: 4, saut: 2, op: 0.95 }); jet(m, { n: 9, f: 'etoile', c: FETE, t: [0.26, 0.08], v: 0.9, haut: 1, disp: 5, saut: 6, g: 11 }); }
     else if (type === 'choc') { jet(m, { n: 8, f: 'etoile', c: ['#ffe45a', '#ffffff', '#ff9a24'], t: [0.2, 0.04], v: 0.5, cote: borner(plus.d - m.d, -0.6, 0.6), av: 0.9, haut: 0.9, disp: 5, saut: 3, g: 8, suit: 0.95 }); }
+    else if (type === 'obstacle') { jet(m, { n: 12, f: 'etoile', c: ['#ffe45a', '#ffffff', '#ff9a24'], t: [0.26, 0.05], v: 0.7, av: 1.3, haut: 0.8, disp: 6, saut: 5, g: 9 }); jet(m, { n: 10, f: 'confetti', c: FETE, t: [0.13, 0.08], v: 0.9, av: 1.3, haut: 0.8, disp: 6, saut: 6, g: 9 }); jet(m, { n: 1, f: 'anneau', c: ['#ffffff'], t: [0.3, 1.8], v: 0.3, av: 1.3, haut: 0.8, flou: 0.01 }); }
+    else if (type === 'saut') jet(m, { n: 8, f: 'bouffee', c: ['#fff6dc', '#ffe0b0'], t: [0.3, 1], v: 0.6, av: -0.8, haut: 1.4, suit: 0.3, disp: 3, saut: 1, op: 0.9 });
+    else if (type === 'figure' || type === 'atterrir') { jet(m, { n: 9, f: 'bouffee', c: ['#fff6dc', monde.th.route.gravier], t: [0.3, 1.2], v: 0.6, haut: 0.15, suit: 0.6, disp: 5, saut: 1, op: 0.9 }); if (type === 'figure') { jet(m, { n: 20, f: 'etoile', c: FETE, t: [0.28, 0.05], v: 1, haut: 1, disp: 6, saut: 7, g: 9, suit: 0.95 }); jet(m, { n: 1, f: 'anneau', c: ['#ffcf2e'], t: [0.4, 2.6], v: 0.4, haut: 0.9, flou: 0.01, suit: 1 }); } }
+    else if (type === 'gomme') jet(m, { n: 12, f: 'boulegum', c: ['#ff8fd0', '#ffb8e2'], t: [0.3, 0.14], v: 0.9, haut: 1.5, disp: 14, saut: 6, g: 8, suit: 1 });
+    else if (type === 'gommeSubi') { jet(m, { n: 14, f: 'tache', c: ['#ff8fd0', '#ffb8e2'], t: [0.26, 0.08], v: 0.7, haut: 1.1, disp: 5, saut: 4, g: 10 }); jet(m, { n: 1, f: 'bulle', c: ['#ff8fd0'], t: [0.4, 1.9], v: 0.5, haut: 1.2, flou: 0.01, suit: 1 }); }
+    else if (type === 'fumee') jet(m, { n: 22, f: 'bouffee', c: ['#c9c4d8', '#a9a2bd', '#e2deec'], t: [0.4, 2], v: 1.3, av: -0.8, haut: 0.8, suit: 0.5, disp: 7, saut: 2.4, op: 0.95 });
+    else if (type === 'fumeeSubie') jet(m, { n: 12, f: 'bouffee', c: ['#c9c4d8', '#a9a2bd'], t: [0.4, 1.7], v: 1, haut: 1.3, suit: 0.9, disp: 4, saut: 2, op: 0.95 });
+    else if (type === 'bord') jet(m, { n: 3, f: 'bouffee', c: ['#fff6dc', monde.th.route.gravier], t: [0.16, 0.6], v: 0.45, cote: plus * 0.3, haut: 0.12, suit: 0.55, disp: 1.5, saut: 1.2, op: 0.9 });
+    else if (type === 'klaxon') { jet(m, { n: 1, f: 'anneau', c: ['#ffffff'], t: [0.2, 1.9], v: 0.45, av: 0.6, haut: 1.1 + m.z, flou: 0.01, suit: 1 }); jet(m, { n: 1, f: 'anneau', c: ['#ffcf2e'], t: [0.1, 1.2], v: 0.45, av: 0.6, haut: 1.1 + m.z, flou: 0.01, suit: 1 }); }
     else if (type === 'retombe') jet(m, { n: 4, f: 'bouffee', c: ['#fff6dc'], t: [0.18, 0.6], v: 0.4, av: 0.6, haut: 0.12, suit: 0.7, disp: 2, saut: 0.8, op: 0.8 });
     else if (type === 'expire') jet(m, { n: 5, f: 'bouffee', c: ['#c9c4d4'], t: [0.12, 0.4], v: 0.7, haut: 1.8, saut: 1.6, suit: 0.95, op: 0.85 });
   }
@@ -127,6 +150,12 @@ var EFX = (function () {
     else if (type === 'frein' || type === 'boue') { poserEl(v, 'lance', k, '<b>' + icone(type) + '</b><i style="background-image:' + rayons(k) + '"></i>', 900); halo(v, k, 500); v.sec = Math.max(v.sec, 0.4); }
     else if (type === 'echange' || type === 'echangeSubi') { q = type === 'echange'; poserEl(v, 'vortex' + (q ? '' : ' inverse'), '', '<i style="background-image:' + (q ? tourbillon('#ff5fa2', '#ffcf3f') : tourbillon('#5a2f9a', '#19c0c9')) + '"></i>' + gerbe(12, et, 26), 1200); }
     else if (type === 'bouclierUse') { poserEl(v, 'pop', '', '<i style="background-image:' + image('bulle', '#8fe0ff', 256) + '"></i>' + gerbe(12, [image('eclat', '#8fe0ff', 72)], 28), 900); halo(v, '#46c8ff', 700); v.sec = Math.max(v.sec, 0.6); }
+    else if (type === 'gomme' || type === 'fumee') { poserEl(v, 'lache', k, '<b>' + icone(type) + '</b>', 700); halo(v, k, 500); }
+    else if (type === 'gommeSubi') { poserEl(v, 'gonfle', '', '<i style="background-image:' + image('bulle', '#ff8fd0', 256) + '"></i>', 800); halo(v, k || '#ff8fd0', 700); v.sec = Math.max(v.sec, 0.5); }
+    else if (type === 'obstacle') { poserEl(v, 'pan milieu', '', eclatSVG(['Bing !', 'Crac !', 'Boum !', 'Patapouf !'][Math.floor(al(0, 4))], '#ff3f55'), 650); halo(v, '#ff3f55', 600); v.tangue = (m.d > plus.d ? 1 : -1) * 0.13; }
+    else if (type === 'figure') { poserEl(v, 'prise rare', '#ffcf2e', '<i style="background-image:' + rayons('#ffcf2e') + '"></i>' + gerbe(16, et.concat(image('confetti', '#ffcf2e', 72)), 30), 1100); halo(v, '#ffcf2e', 700); }
+    else if (type === 'bord') poserEl(v, 'bordure ' + (plus > 0 ? 'dr' : 'ga'), '', '', 420);
+    else if (type === 'klaxon') poserEl(v, 'tut', '', '<i></i><i></i><i></i><b>' + m.pilote.perso.klaxon + '</b>', 800);
     else if (type === 'expire') { q = verse(v, plus); poserEl(v, 'perdu', '', '<b style="top:0;margin-left:' + q[0].toFixed(1) + 'rem;margin-top:' + q[1].toFixed(1) + 'rem"><i style="background-image:' + image('bouffee', '#e8e4f0', 128) + '"></i>' + icone(plus) + '</b>', 900); }
     else if (type === 'glisse') { halo(v, '#a96af0', 1500); taches(v, image('tache', '#6a35b8', 160), 5, 1500); etourdi(v, 1500); }
     else if (type === 'freinSubi') poserEl(v, 'trainard', '', '<b>' + icone('frein') + '</b>', 3100);
@@ -136,5 +165,5 @@ var EFX = (function () {
   }
   function etourdi(v, ms) { var h = '', i; for (i = 0; i < 5; i++) h += '<u style="animation-delay:' + (-i * 0.2) + 's;background-image:' + image('etoile', i % 2 ? '#ff8fc4' : '#ffcf2e', 72) + '"></u>'; poserEl(v, 'etourdi', '', h, ms); }
   function taches(v, im, n, ms) { var h = '', i; for (i = 0; i < n; i++) { var c = al(9, 17); h += '<u style="left:' + (i % 2 ? al(58, 88) : al(2, 32)).toFixed(0) + '%;top:' + al(6, 62).toFixed(0) + '%;width:' + c.toFixed(1) + 'rem;height:' + c.toFixed(1) + 'rem;animation-delay:' + (i * 0.07).toFixed(2) + 's;animation-duration:' + (ms - 500) + 'ms;background-image:' + im + '"></u>'; } poserEl(v, 'taches', '', h, ms); }
-  return { installer: installer, retirer: retirer, maj: maj, decor: decor, ecran: ecran, brasier: brasier, nb: function () { return nQ; } };
+  return { installer: installer, retirer: retirer, maj: maj, decor: decor, ecran: ecran, brasier: brasier, glu: glu, brume: brume, nb: function () { return nQ; } };
 })();

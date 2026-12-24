@@ -625,6 +625,12 @@ Monde.prototype.finition = function () {
   x.globalCompositeOperation = 'source-atop'; var gr = x.createLinearGradient(20, 20, 108, 108); gr.addColorStop(0.2, 'rgba(90,60,160,0.0)'); gr.addColorStop(0.4, 'rgba(110,70,190,0.55)'); gr.addColorStop(0.52, 'rgba(60,170,170,0.5)'); gr.addColorStop(0.64, 'rgba(200,160,70,0.45)'); gr.addColorStop(0.8, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
   var matF = this.garder(new THREE.MeshBasicMaterial({ map: this.garder(TEX.texture(c)), transparent: true, depthWrite: false })), geoF = this.garder(new THREE.PlaneGeometry(2.7, 3)); geoF.rotateX(-Math.PI / 2);
   this.creerFlaque = function () { var m = new THREE.Mesh(geoF, matF); m.renderOrder = 4; self.scene.add(m); return m; };
+  // Obstacles et rampes, dans les couleurs du circuit
+  var matV = this.garder(new THREE.MeshMatcapMaterial({ matcap: bdM, vertexColors: true })), modeles = [0, 1].map(function (k) { var f = OBSTACLES.forme(self.piste.def.theme, k); self.garder(f.corps); self.garder(f.encre); return f; }), rp = OBSTACLES.rampe(th), matR = this.garder(new THREE.MeshBasicMaterial({ map: this.garder(OBSTACLES.chevrons(th)), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  this.garder(rp.corps); this.garder(rp.encre); this.garder(rp.dessus);
+  function orienter(g, s, d) { var p = self.piste.point(s, d, 0); g.position.set(p.x, p.y, p.z); g.rotation.order = 'YXZ'; g.rotation.set(Math.atan(self.piste.val(self.piste.pente, s)), -self.piste.cap(s) - Math.PI / 2, -self.piste.val(self.piste.devers, s)); self.scene.add(g); return g; }
+  this.creerObstacle = function (o) { var g = new THREE.Group(), a = new THREE.Group(), f = modeles[o.k], n = new THREE.Mesh(geoO, matO); a.add(new THREE.Mesh(f.corps, matV), new THREE.Mesh(f.encre, matN)); n.position.y = 0.05; n.scale.set(1.1, 1, 0.55); n.renderOrder = 4; g.add(a, n); g.userData = { a: a, n: n }; return orienter(g, o.s, o.d); };
+  this.creerRampe = function (r) { var g = new THREE.Group(); g.add(new THREE.Mesh(rp.corps, matV), new THREE.Mesh(rp.encre, matN), new THREE.Mesh(rp.dessus, matR)); return orienter(g, r.s, r.d); };
   // Ombre douce sous les motos
   var matO = this.garder(new THREE.MeshBasicMaterial({ map: this.tex.halo, color: '#000000', transparent: true, opacity: 0.62, depthWrite: false })), geoO = this.garder(new THREE.PlaneGeometry(1.5, 2.9)); geoO.rotateX(-Math.PI / 2);
   this.creerOmbre = function () { var m = new THREE.Mesh(geoO, matO); m.renderOrder = 4; self.scene.add(m); return m; };

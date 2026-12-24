@@ -38,7 +38,30 @@ input:focus{outline:4px solid #ffcf3f}
 .menu #pause,.attente #pause,.charge #pause{display:none}
 #tenir{display:flex;align-items:center;gap:9px;height:46px;font-weight:800;font-size:16px;background:rgba(6,72,86,.6);border:3px solid var(--encre);border-radius:14px;padding:2px 12px 0}
 #tenir *{pointer-events:none}
-.course #tenir,.charge #tenir,.pause #tenir span,body:not(.vert):not(.pause):not(.course):not(.charge) #qui{display:none}
+#sono{display:none;align-items:center;justify-content:center;width:54px;height:46px;background:linear-gradient(#ff8fc4,#e2408c);border:3px solid var(--encre);border-radius:14px;flex:none}
+#sono svg{width:27px;height:27px;pointer-events:none}
+.hote:not(.charge) #sono{display:flex}
+#titre{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:#ffcf3f;color:var(--encre);border:3px solid var(--encre);border-radius:14px;font-weight:800;font-size:18px;padding:6px 16px 3px;white-space:nowrap;opacity:0;pointer-events:none;z-index:4}
+#titre.on{animation:titre 2.2s both}
+@keyframes titre{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
+#discotheque{display:none;position:absolute;left:0;top:0;width:100%;height:100%;flex-direction:column;padding:10px 14px;background:radial-gradient(circle,rgba(255,255,255,.12) 24%,transparent 26%) 0 0/20px 20px,#2f1b5a;z-index:3}
+.sonotheque #discotheque{display:flex}
+#discotheque header{display:flex;align-items:center;justify-content:space-between;padding:0 2px 8px}
+#discotheque h2{font:400 26px/1 "Luckiest Guy",sans-serif;color:#ffcf3f;text-shadow:var(--trait);padding-top:6px}
+#fermer{font-weight:800;font-size:18px;background:linear-gradient(#ffd24a,#ff971f);color:var(--encre);border:3px solid var(--encre);border-radius:14px;padding:8px 18px 5px}
+#morceaux{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;align-content:start}
+.vert #morceaux{grid-template-columns:1fr}
+#morceaux button{display:flex;align-items:center;gap:10px;text-align:left;background:#4a2f85;border:3px solid var(--encre);border-radius:14px;padding:6px;touch-action:pan-y;min-width:0}
+#morceaux button[aria-pressed=true]{background:#d8307f}
+#morceaux img,#morceaux i{flex:none;width:58px;height:58px;border-radius:9px;border:2px solid var(--encre);pointer-events:none}
+#morceaux i{background:repeating-conic-gradient(#ff4f9a 0 18deg,#ffcf3f 18deg 36deg);display:flex;align-items:center;justify-content:center;font:400 34px/1 "Luckiest Guy",sans-serif;font-style:normal;text-shadow:var(--trait)}
+#morceaux [data-m=aucune] i{background:#8a7fb0}
+#morceaux span{min-width:0;pointer-events:none}
+#morceaux b{display:block;font-weight:800;font-size:15px;line-height:1.05}
+#morceaux small{display:block;font-size:12.5px;line-height:1.1;color:#d9c8ff;margin-top:3px}
+.vert #morceaux b{font-size:18px}
+.vert #morceaux small{font-size:14px}
+.course #tenir,.charge #tenir,.pause #tenir span,.hote.vert #tenir span,body:not(.vert):not(.pause):not(.course):not(.charge) #qui{display:none}
 #tenir{margin-left:auto}
 #eclat{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:2}
 #eclat.on{animation:eclat .55s ease-out}
@@ -50,7 +73,11 @@ input:focus{outline:4px solid #ffcf3f}
 #score{display:flex;align-items:baseline;gap:10px;line-height:1;margin-top:4px}
 #place{font:400 46px/1 "Luckiest Guy",sans-serif;color:#ffcf3f;text-shadow:3px 3px 0 var(--encre),-3px 3px 0 var(--encre),3px -3px 0 var(--encre),-3px -3px 0 var(--encre),0 5px 0 var(--encre)}
 #tour{font-size:20px;font-weight:800;color:#063a42}
-#bonus{--t:0%;flex:1;min-height:0;aspect-ratio:1;max-height:60%;max-width:100%;border-radius:50%;border:5px solid var(--encre);margin:6px 0;padding:14px;font-weight:800;font-size:19px;line-height:1.05;color:#0a5a68;background:rgba(255,255,255,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#boutons{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 0}
+#klaxon{flex:none;width:84px;height:84px;border-radius:50%;border:5px solid var(--encre);background:linear-gradient(#ffb8e2,#ff5fa2);box-shadow:0 6px 0 rgba(23,18,15,.4);display:flex;align-items:center;justify-content:center}
+#klaxon svg{width:58px;height:58px;pointer-events:none}
+#klaxon:active{transform:translateY(5px) scale(.95);box-shadow:none}
+#bonus{--t:0%;flex:none;width:min(calc(100% - 96px),37vmin);aspect-ratio:1;border-radius:50%;border:5px solid var(--encre);margin:0;padding:14px;font-weight:800;font-size:19px;line-height:1.05;color:#0a5a68;background:rgba(255,255,255,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 #bonus.pret{color:var(--encre);font:400 21px/1.02 "Luckiest Guy",sans-serif;background:radial-gradient(circle,#ffcf3f 60%,transparent 61%),conic-gradient(#5fe06a var(--t),#fff6dc 0);box-shadow:0 6px 0 rgba(23,18,15,.4);animation:pret .6s infinite alternate}
 #bonus.presse{background:radial-gradient(circle,#ffcf3f 60%,transparent 61%),conic-gradient(#ff3f55 var(--t),#fff6dc 0)}
 #bonus span{max-width:100px}
@@ -88,7 +115,10 @@ input:focus{outline:4px solid #ffcf3f}
 .vert .pedale span{font-size:38px}
 .vert #place{font-size:62px}
 .vert #tour{font-size:24px}
-.vert #bonus{max-height:none;flex:0 1 auto;width:min(58vmin,82%);font-size:24px}
+.vert #boutons{gap:16px}
+.vert #klaxon{width:92px;height:92px}
+.vert #klaxon svg{width:64px;height:64px}
+.vert #bonus{width:min(54vmin,62%);font-size:24px}
 .vert #bonus.pret{font-size:29px}
 .vert #bonus span{max-width:150px}
 .vert #reste{font-size:32px}

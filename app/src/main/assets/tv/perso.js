@@ -1,14 +1,14 @@
 // Les 9 pilotes : couleurs, cris, silhouette 3D (reconnaissables surtout de dos, c'est ce que voient les autres)
 var PERSOS = [
-  { id: 'leo', nom: 'Léo', couleur: '#ffc21f', cri: 'ROAAAR !', poil: '#d98a2b', manche: '#26242b', fond: ['#ffdf4d', '#fba92b'], voix: 'lion' },
-  { id: 'lupo', nom: 'Lupo', couleur: '#2f8fe8', cri: 'AOUUUH !', poil: '#7d7f8a', manche: '#3f75a8', fond: ['#4cc4ee', '#3f86c4'], voix: 'loup' },
-  { id: 'raptor', nom: 'Raptor', couleur: '#5b55d6', cri: 'KRIIIII !', poil: '#ffb21f', manche: '#26242b', fond: ['#6fa0ea', '#5a55b4'], voix: 'aigle' },
-  { id: 'tigrou', nom: 'Tigrou', couleur: '#ff7a1c', cri: 'POP !', poil: '#ff8c2a', manche: '#2a2730', fond: ['#ffa24a', '#f4662c'], voix: 'bulle' },
-  { id: 'kong', nom: 'Kong', couleur: '#a83fe0', cri: 'BOUM BOUM !', poil: '#4a4550', manche: '#34303a', fond: ['#c98cf0', '#8443bd'], voix: 'gorille' },
-  { id: 'croc', nom: 'Croc', couleur: '#3fb83f', cri: 'CLAC CLAC !', poil: '#5fae3a', manche: '#2a2a2e', fond: ['#a4e06a', '#46a35c'], voix: 'croco' },
-  { id: 'barnabe', nom: 'Barnabé', couleur: '#17c3c9', cri: 'MIAM !', poil: '#8a5630', manche: '#6e3f22', fond: ['#5cb8ee', '#3f83c0'], voix: 'ours' },
-  { id: 'reynard', nom: 'Reynard', couleur: '#e8352c', cri: 'YIP YIP !', poil: '#f2701e', manche: '#e9541c', fond: ['#ff9a45', '#ef5a2a'], voix: 'renard' },
-  { id: 'rambo', nom: 'Rambo', couleur: '#ff6fb1', cri: 'BÊÊÊÊ !', poil: '#e9d9bd', manche: '#26242b', fond: ['#ffd84a', '#f8a92c'], voix: 'belier' }
+  { id: 'leo', klaxon: 'TA-TA-DAAA !', nom: 'Léo', couleur: '#ffc21f', cri: 'ROAAAR !', poil: '#d98a2b', manche: '#26242b', fond: ['#ffdf4d', '#fba92b'], voix: 'lion' },
+  { id: 'lupo', klaxon: 'AOUGAAA !', nom: 'Lupo', couleur: '#2f8fe8', cri: 'AOUUUH !', poil: '#7d7f8a', manche: '#3f75a8', fond: ['#4cc4ee', '#3f86c4'], voix: 'loup' },
+  { id: 'raptor', klaxon: 'BIP BIP !', nom: 'Raptor', couleur: '#5b55d6', cri: 'KRIIIII !', poil: '#ffb21f', manche: '#26242b', fond: ['#6fa0ea', '#5a55b4'], voix: 'aigle' },
+  { id: 'tigrou', klaxon: 'POUET POUET !', nom: 'Tigrou', couleur: '#ff7a1c', cri: 'POP !', poil: '#ff8c2a', manche: '#2a2730', fond: ['#ffa24a', '#f4662c'], voix: 'bulle' },
+  { id: 'kong', klaxon: 'TUUUUUT !', nom: 'Kong', couleur: '#a83fe0', cri: 'BOUM BOUM !', poil: '#4a4550', manche: '#34303a', fond: ['#c98cf0', '#8443bd'], voix: 'gorille' },
+  { id: 'croc', klaxon: 'TA-TA-TA-TAAA !', nom: 'Croc', couleur: '#3fb83f', cri: 'CLAC CLAC !', poil: '#5fae3a', manche: '#2a2a2e', fond: ['#a4e06a', '#46a35c'], voix: 'croco' },
+  { id: 'barnabe', klaxon: 'POOOOOM !', nom: 'Barnabé', couleur: '#17c3c9', cri: 'MIAM !', poil: '#8a5630', manche: '#6e3f22', fond: ['#5cb8ee', '#3f83c0'], voix: 'ours' },
+  { id: 'reynard', klaxon: 'TUTUTULUT !', nom: 'Reynard', couleur: '#e8352c', cri: 'YIP YIP !', poil: '#f2701e', manche: '#e9541c', fond: ['#ff9a45', '#ef5a2a'], voix: 'renard' },
+  { id: 'rambo', klaxon: 'DRING DRING !', nom: 'Rambo', couleur: '#ff6fb1', cri: 'BÊÊÊÊ !', poil: '#e9d9bd', manche: '#26242b', fond: ['#ffd84a', '#f8a92c'], voix: 'belier' }
 ];
 function persoDe(id) { for (var i = 0; i < PERSOS.length; i++) if (PERSOS[i].id === id) return PERSOS[i]; return null; }
 function uvVisage(id) { var i = PERSOS.indexOf(persoDe(id)); return [i % 3 / 3, 1 - (Math.floor(i / 3) + 1) / 3, (i % 3 + 1) / 3, 1 - Math.floor(i / 3) / 3]; }

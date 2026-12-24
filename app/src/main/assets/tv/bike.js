@@ -115,7 +115,8 @@ var MOTO = (function () {
       mat.barre([x + s * 0.012, y + 0.008, z + 0.036], [x + s * 0.13, y - 0.13, z + 0.42], 0.036, man, 0.085, 14); mat.barre([x + s * 0.01, y + 0.012, z + 0.03], [x + s * 0.016, y + 0.006, z + 0.05], 0.041, perso.id === 'reynard' || perso.id === 'tigrou' ? [1, 0.78, 0.15] : man, 0.043, 14);
     });
     // Poire klaxon
-    metal.barre([-0.15, 0.105, 0.03], [-0.15, 0.15, -0.01], 0.008, OR, 0.012, 10); metal.barre([-0.15, 0.15, -0.01], [-0.15, 0.166, -0.05], 0.012, OR, 0.034, 16); peint.ajout(new THREE.SphereGeometry(0.027, 14, 10), [0.9, 0.12, 0.14], { x: -0.15, y: 0.112, z: 0.052, e: [1, 1, 1.25] });
+    metal.barre([-0.15, 0.105, 0.03], [-0.15, 0.15, -0.01], 0.008, OR, 0.012, 10); metal.barre([-0.15, 0.15, -0.01], [-0.15, 0.166, -0.05], 0.012, OR, 0.034, 16); var po = new Atelier(); po.ajout(new THREE.SphereGeometry(0.027, 14, 10), [0.9, 0.12, 0.14], { e: [1, 1, 1.25] }); po = po.fin();
+    this.poire = new THREE.Group(); this.poire.add(new THREE.Mesh(po, mats.peinture), new THREE.Mesh(contour(po, 0.0022), mats.encreG)); this.poire.position.set(-0.15, 0.112, 0.052); this.pivot.add(this.poire);
     // Bocal de frein
     noir.ajout(new THREE.CylinderGeometry(0.021, 0.019, 0.032, 20), [1.1, 1.05, 0.9], { x: 0.165, y: 0.142, z: 0.016 }); noir.ajout(new THREE.CylinderGeometry(0.023, 0.023, 0.009, 20), NOIR, { x: 0.165, y: 0.161, z: 0.016 });
     // Contacteur
@@ -150,6 +151,7 @@ var MOTO = (function () {
     g.fillStyle = '#9aa6b0'; g.font = '400 15px ' + pol; g.textAlign = 'left'; g.fillText(tour, 14, 138);
     this.tex.needsUpdate = true;
   };
+  Guidon.prototype.klaxon = function (k) { this.poire.scale.set(1 + k * 0.45, 1 - k * 0.55, 1 + k * 0.2); }; // on presse la poire
   Guidon.prototype.liberer = function () { this.g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); this.tex.dispose(); this.ecran.material.dispose(); };
 
   // ---------- Moto complète avec pilote, vue de l'extérieur ----------
@@ -202,5 +204,5 @@ var MOTO = (function () {
     if (ciel) { r.miroir = new THREE.MeshBasicMaterial({ map: ciel, color: '#dfe6ea', fog: false }); jetables.push(r.miroir); }
     jetables.push(r.bulle); return r;
   }
-  return { Guidon: Guidon, modele: modele, ecusson: ecusson, arrondi: arrondi, etiquette: etiquette, materiaux: materiaux };
+  return { Atelier: Atelier, contour: contour, Guidon: Guidon, modele: modele, ecusson: ecusson, arrondi: arrondi, etiquette: etiquette, materiaux: materiaux };
 })();
