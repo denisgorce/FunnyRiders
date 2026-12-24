@@ -17,7 +17,7 @@ var REGLES = {
 };
 var RAMPE = { l: 7.5, h: 1.5, w: 1.9 };
 function hauteurRampe(u) { u = u < 0 ? 0 : u > RAMPE.l ? RAMPE.l : u; return RAMPE.h * Math.pow(u / RAMPE.l, 1.5); }
-var FIGURES = { salto: 'Salto arrière', vrilleD: 'Vrille à droite', vrilleG: 'Vrille à gauche' };
+var FIGURES = { toupie: 'Toupie', salto: 'Salto arrière', vrilleD: 'Vrille à droite', vrilleG: 'Vrille à gauche' };
 var AIDES = {
   tresfacile: { suivi: 0.84, redresse: 2.1, freinAuto: 0.94, bords: true }, // impossible de sortir de la route
   forte: { suivi: 0.72, redresse: 1.7, freinAuto: 0.92 },
@@ -33,8 +33,33 @@ var BONUS = {
   boue: { nom: 'Boue', poids: [0, 14] },               // motos de devant
   gomme: { nom: 'Chewing-gum', poids: [16, 12] },      // tous les autres, au ralenti
   fumee: { nom: 'Fumée', poids: [15, 12] },            // tous les autres, vue cachée
+  missile: { nom: 'Missile', poids: [6, 14] },         // vise la moto juste devant
+  delta: { nom: 'Delta-plane', poids: [11, 12] },
   echange: { nom: 'Échange', poids: [0, 3] }
 };
+var DELTA = { duree: 6.5, bas: 3.1, haut: 7.6, marge: 3 }; // altitudes en mètres ; marge : débord permis de chaque côté de la route
+// Un pouvoir par pilote : la jauge se remplit en roulant, plus vite avec les figures, les missiles réussis et les raccourcis
+var POUVOIRS = {
+  leo: { nom: 'Rugissement', texte: 'Les pilotes devant tremblent, la route se dégage' },
+  lupo: { nom: 'Hurlement', texte: 'Long turbo, tous les pièges effacés' },
+  raptor: { nom: 'Grand vol', texte: 'Ses ailes le portent par-dessus la piste' },
+  tigrou: { nom: 'Bulle géante', texte: 'Intouchable, il fait rebondir les autres' },
+  kong: { nom: 'Bananes', texte: 'Quatre peaux de banane derrière lui' },
+  croc: { nom: 'Mâchoires', texte: 'Croque le bonus du pilote le plus proche' },
+  barnabe: { nom: 'Burger géant', texte: 'Énorme, il écrase tout sur son passage' },
+  reynard: { nom: 'Ruse', texte: 'Disparaît et réapparaît 55 m plus loin' },
+  rambo: { nom: 'Charge', texte: 'Fonce tête baissée et fait voler les autres' }
+};
+var POUVOIR = { plein: 48, pleinIA: 75, figure: 0.16, missile: 0.14, raccourci: 0.3, bonus: 0.05, bulle: 6, geant: 6, charge: 3.4, vol: 4.2, peur: 2.2, portee: 95 };
+// Météo : precip = tombe du ciel selon le décor (pluie, neige, braises, étoiles filantes)
+var METEO = { grip: 0.86, sortes: { neige: 'neige', volcan: 'cendres', espace: 'etoiles' } };
+function meteoDe(choix, theme, alea) { // réglage -> météo du jour
+  if (choix === 'surprise') { var q = alea(); choix = q < 0.34 ? 'beau' : q < 0.62 ? 'pluie' : q < 0.78 ? 'brouillard' : 'nuit'; } if (choix === 'nuit' && theme === 'nuit') choix = 'pluie'; return choix === 'pluie' ? METEO.sortes[theme] || 'pluie' : choix;
+}
+var BOSS = { portee: 125, vise: 1.35, rayon: 2.15, cadence: 1.25, vie: 2, ko: 7 };
+// Position à l'écran d'une moto : sur la route, ou sur le raccourci
+function lieuDe(m) { return m.racc ? RACC + m.ru : m.dist; }
+if (typeof RACC === 'undefined' && typeof require !== 'undefined') global.RACC = 1e6;
 var POINTS = [10, 8, 6, 5, 4, 3, 2];
 
 function borner(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -50,12 +75,15 @@ function Course(piste, pilotes, opt) {
   this.phase = 'attente';   // attente | course | finie
   this.evts = [];
   this.flaques = [];
-  this.finHumain = 0;
+  this.missiles = [];
+  this.gravite = REGLES.gravite * (piste.def.gravite || 1); // la Lune fait sauter plus loin
+  this.finHumain = 0; this.meteo = opt.meteo || 'beau'; this.glisse = /pluie|neige|cendres|etoiles/.test(this.meteo); this.grip = REGLES.grip * (this.glisse ? METEO.grip : 1);
   var self = this;
   this.motos = pilotes.map(function (p, i) { return self.creerMoto(p, i, pilotes.length); });
   this.placerBonus();
   this.placerRampes();
   this.placerObstacles();
+  this.placerMares(); this.placerBoss();
   this.classer();
 }
 
@@ -66,6 +94,7 @@ Course.prototype.creerMoto = function (p, i) {
     dist: -7 - rang * 7 - (i % 2) * 2.5, d: (i % 2 ? 1 : -1) * this.piste.demi * 0.42,
     phi: 0, v: 0, dir: 0, lean: 0, cabre: 0, cabreT: 0, cabreRepos: 0, dejaCabre: false,
     objet: null, objetT: 0, turboT: 0, bouclier: false, bouclierT: 0, avantP: i + 1, depT: 0, huileT: 0, freinT: 0, boueT: 0, gommeT: 0, fumeeT: 0, resetT: 0,
+    deltaT: 0, projete: false, alerteT: 0, racc: null, ru: 0, base: 0, pouv: 0.25, powT: 0, powK: '', ailes: false, peurT: 0, mareE: -9, raccs: 0,
     z: 0, vz: 0, vol: false, volT: 0, volD: 1, rampe: null, assiette: 0, figure: null, figT: 0, figD: 1, figures: 0, obsT: 0, bordE: -9, bordC: 0, bordT: 0, bordS: 0, fantomeT: 0, flashT: 0,
     cmd: { dir: 0, gaz: 0, frein: 0, cabre: false },
     fini: false, temps: 0, tour: 0, tourT0: 0, meilleur: 0, place: i + 1, sorties: 0, accel: 0, phase: Math.random() * 9,
@@ -101,17 +130,23 @@ Course.prototype.placerRampes = function () {
     }
     if (mieux > 0) this.rampes.push({ s: mieux, d: [-0.42, 0.42, 0][i % 3] * P.demi, i: i });
   }
+  if (P.def.delta && this.rampes.length > 1) this.rampes[1].delta = true; // tremplin bleu : départ en delta-plane pour tous
 };
 // Obstacles : nouveaux emplacements à chaque course, jamais dans un virage serré, toujours avec un passage libre
 Course.prototype.placerObstacles = function () {
   var P = this.piste, L = P.L, n = Math.round(L / 175), i, e, self = this; this.obstacles = [];
-  function pose(s, d) { self.obstacles.push({ s: ((s % L) + L) % L, d: d, k: self.obstacles.length % 2, r: 0.62, actif: true, t: 0, vol: null }); }
-  this.rampes.forEach(function (r) { pose(r.s + RAMPE.l + 3.4, r.d - 0.85); pose(r.s + RAMPE.l + 3.4, r.d + 0.85); }); // à sauter
+  var vivants = P.def.vivants || [];
+  function pose(s, d, fixe, serre) { // un obstacle vivant traverse la route en va-et-vient autour de d
+    var k = fixe && vivants.length ? vivants.indexOf(0) < 0 ? 0 : 1 : self.obstacles.length % (P.def.nbObst || 2), o = { s: ((s % L) + L) % L, d: d, d0: d, k: k, r: 0.62, actif: true, t: 0, vol: null, vivant: !fixe && vivants.indexOf(k) >= 0, amp: 0, w: 0, ph: 0, sens: 1, fuite: 0 };
+    if (o.vivant) { o.amp = serre ? 0.8 : 1.5 + self.alea() * 0.9; o.w = (1.5 + self.alea() * 0.8) / o.amp; o.ph = self.alea() * 6.28; o.d0 = borner(d, -P.demi + o.amp + 0.7, P.demi - o.amp - 0.7); }
+    self.obstacles.push(o);
+  }
+  this.rampes.forEach(function (r) { pose(r.s + RAMPE.l + 3.4, r.d - 0.85, true); pose(r.s + RAMPE.l + 3.4, r.d + 0.85, true); }); // à sauter
   for (i = 0; i < n; i++) for (e = 0; e < 14; e++) {
     var s = 150 + (L - 200) * (i + this.alea()) / n, k = 0, u; for (u = -34; u <= 14; u += 6) k = Math.max(k, Math.abs(P.val(P.courbure, s + u)));
     if (k > 0.017 || this.bonus.some(function (x) { return x.s > s - 20 && x.s < s + 44; }) || this.rampes.some(function (r) { return s > r.s - 46 && s < r.s + 96; }) || this.obstacles.some(function (o) { return Math.abs(o.s - s) < 58; })) continue;
     var q = this.alea(), c = this.alea() < 0.5 ? -1 : 1, D = P.demi;
-    if (q < 0.45) pose(s, (this.alea() - 0.5) * 1.2 * D); else if (q < 0.75) { pose(s, c * 0.5 * D); pose(s + 19, -c * 0.45 * D); } else { pose(s, c * 0.66 * D); pose(s, c * 0.14 * D); }
+    if (q < 0.45) pose(s, (this.alea() - 0.5) * 1.2 * D); else if (q < 0.75) { pose(s, c * 0.5 * D); pose(s + 19, -c * 0.45 * D); } else { pose(s, c * 0.66 * D, false, true); pose(s, c * 0.14 * D, false, true); }
     break;
   }
 };
@@ -122,6 +157,74 @@ Course.prototype.evt = function (type, moto, plus) {
 
 Course.prototype.lancer = function () { this.phase = 'course'; };
 
+// Flaques d'eau, plaques de verglas, braises ou poussière d'étoiles selon la météo
+Course.prototype.placerMares = function () {
+  this.mares = []; if (!this.glisse) return; var P = this.piste, n = Math.round(P.L / 150), i, s, self = this;
+  for (i = 0; i < n; i++) { s = 130 + (P.L - 180) * (i + this.alea()) / n; if (P.surPont(s, 4) || this.rampes.some(function (r) { return s > r.s - 24 && s < r.s + 80; }) || this.bonus.some(function (b) { return Math.abs(b.s - s) < 16; })) continue; this.mares.push({ s: s, d: (self.alea() - 0.5) * 1.5 * P.demi, r: 1.3 + self.alea() * 0.7 }); }
+};
+// Boss : il se réveille au dernier tour, d'abord au premier tiers du circuit puis aux trois quarts
+Course.prototype.placerBoss = function () {
+  var P = this.piste, L = P.L, self = this, Z = [0.36, 0.74].map(function (f) {
+    var s, u, mieux = -1, note = 9, q; for (q = -190; q <= 190; q += 10) { s = L * f + q; var k = 0; for (u = -110; u <= 20; u += 10) k = Math.max(k, Math.abs(P.val(P.courbure, s + u))); if (P.surPont(s, 26)) k += 0.02; if (P.racc && s > P.racc.a - 60 && s < P.racc.b + 40) k += 0.03; self.rampes.forEach(function (r) { if (s > r.s - 20 && s < r.s + 110) k += 0.004; }); k += Math.abs(q) * 1e-5; if (k < note) { note = k; mieux = s; } }
+    for (u = 0, s = 0; s <= 60; s += 10) u += P.val(P.courbure, mieux + s - 40); return { s: mieux, c: u > 0 ? -1 : 1 };
+  });
+  this.boss = { zones: Z, z: 0, s: Z[0].s, c: Z[0].c, etat: 'dort', t: 0, tir: 1, vie: BOSS.vie, tirs: [], vu: false };
+};
+Course.prototype.animerBoss = function (dt) {
+  var B = this.boss, L = this.piste.L, self = this, V = this.motos.filter(function (m) { return !m.fini && !m.absent; }), H = V.filter(function (m) { return m.humain; }); B.t += dt;
+  function avant(m) { return ((B.s - m.dist) % L + L * 1.5) % L - L / 2; }
+  B.tirs = B.tirs.filter(function (x) {
+    x.t -= dt; if (x.t > 0) return true;
+    self.evt('bossImpact', x.vise, x); V.forEach(function (m) {
+      if (m.resetT > 0 || m.fantomeT > 0 || m.racc || m.z > 1.6) return; var e = ((m.dist - x.s) % L + L * 1.5) % L - L / 2; if (Math.abs(e) > BOSS.rayon + 0.9 || Math.abs(m.d - x.d) > BOSS.rayon) return;
+      if (invincible(m)) return; if (m.bouclier) { m.bouclier = false; m.flashT = 0.4; m.fantomeT = 1; self.evt('bouclierUse', m, 'boss'); return; } self.projeter(m); self.evt('bossTouche', m);
+    }); return false;
+  });
+  if (B.etat === 'fini') return;
+  if (B.etat === 'ko') { if (B.t > BOSS.ko) { B.etat = 'fini'; } return; }
+  var dernier = (H.length ? H : V).some(function (m) { return m.tour === self.tours - 1 && m.dist > 0 && avant(m) < 330 && avant(m) > 0; });
+  if (B.etat === 'dort') { if (dernier) { B.etat = 'eveil'; B.t = 0; } return; }
+  if (B.etat === 'eveil' && B.t > 1.6) B.etat = 'actif';
+  if (!B.vu) { var q = H.filter(function (m) { return avant(m) > 0 && avant(m) < 240; })[0]; if (q) { B.vu = true; this.evt('boss', q); } }
+  if (B.etat !== 'actif') return;
+  var C = V.filter(function (m) { var e = avant(m); return e > 4 && e < BOSS.portee && m.tour >= self.tours - 1 && m.v > 5 && !m.racc; }); B.tir -= dt;
+  if (B.tir <= 0 && C.length) { var hum = C.filter(function (m) { return m.humain; }), m = (hum.length && this.alea() < 0.75 ? hum : C); m = m[Math.floor(this.alea() * m.length)]; B.tir = BOSS.cadence * (0.8 + this.alea() * 0.5) / Math.min(2, Math.max(1, hum.length * 0.7)); B.geste = 0.6; B.tirs.push({ s: m.dist + m.v * BOSS.vise * 0.97, d: borner(m.d + (this.alea() - 0.5) * 1.6, -this.piste.demi + 1, this.piste.demi - 1), t: BOSS.vise, T: BOSS.vise, vise: m, z0: B.s }); }
+  if (B.geste > 0) B.geste -= dt;
+  // Deuxième apparition une fois tous les joueurs passés
+  if (B.z === 0 && !(H.length ? H : V).some(function (m) { return m.dist < (self.tours - 1) * L + B.s + 25; })) { B.z = 1; B.s = B.zones[1].s; B.c = B.zones[1].c; B.etat = 'dort'; B.tirs = []; }
+};
+// Raccourci : entrée en serrant le bord côté bretelle, sortie automatique au bout
+Course.prototype.entrerRacc = function (m) {
+  var P = this.piste, R = P.racc, L = P.L, s = ((m.dist % L) + L) % L; if (!R || s < R.a || s > R.a + 34 || m.d * R.c < P.demi - 1.25 || m.v < 3) return false;
+  if (!(m.cmd.dir * R.c > 0.12 || m.phi * R.c > 0.02)) return false;
+  var p = P.point(s, m.d, 0), q = P.surRaccourci(p.x, p.z, 0, 60); if (Math.abs(q.d) > R.demi + 0.9) return false;
+  m.base = m.dist - s; m.phi = borner(P.cap(s) + m.phi - q.cap, -0.7, 0.7); while (m.phi > 3) m.phi -= 6.2832; m.racc = R; m.ru = borner(q.u, 0, 60); m.d = borner(q.d, -R.demi + 0.5, R.demi - 0.5); m.raccs++; this.charger(m, POUVOIR.raccourci); this.evt('raccourci', m); return true;
+};
+Course.prototype.rouler = function (m, ds) { // avance sur la route ou sur la bretelle
+  var R = m.racc; if (!R) { m.dist += ds; return; } m.ru += ds;
+  if (m.ru >= R.L) { m.racc = null; m.dist = m.base + R.b + m.ru - R.L; m.d += R.c * (this.piste.demi - 1.4); this.evt('raccourciFin', m); return; }
+  m.dist = Math.max(m.dist, m.base + R.a + m.ru * R.k); var lim = R.demi - 0.5; if (Math.abs(m.d) > lim) { m.d = borner(m.d, -lim, lim); if (m.phi * m.d > 0) m.phi *= -0.2; m.v -= Math.min(6, m.v * 0.12); if (this.t - m.bordE > 0.36) { m.bordE = this.t; this.evt('bord', m, m.d > 0 ? 1 : -1); } }
+};
+// Pouvoirs
+Course.prototype.charger = function (m, q) { var a = m.pouv; if (m.fini) return; m.pouv = Math.min(1, m.pouv + q); if (a < 1 && m.pouv >= 1) this.evt('pouvoirPret', m); };
+function invincible(m) { return m.powT > 0 && (m.powK === 'tigrou' || m.powK === 'barnabe' || m.powK === 'rambo'); }
+Course.prototype.projeter = function (c) { // propulsé en l'air, en toupie
+  if (this.aide.bords && c.humain) c.v *= 0.6; else c.v *= 0.4; c.turboT = 0; c.cabre = 0; c.rampe = null; c.deltaT = 0; c.ailes = false; c.vol = true; c.projete = true; c.z = Math.max(c.z, 0.05); c.vz = 6.2; c.volT = 1; c.volD = 2 * 6.2 / this.gravite; c.figure = 'toupie'; c.figT = 0; c.figD = c.volD; c.fantomeT = 0;
+};
+Course.prototype.pouvoir = function (m) {
+  var k = m.pilote.perso ? m.pilote.perso.id : 'lupo', self = this, L = this.piste.L, Q = POUVOIR; if (m.pouv < 1 || m.fini || m.resetT > 0 || m.vol || this.phase !== 'course') return false;
+  function devant(x) { return x.dist - m.dist; } var autres = this.motos.filter(function (x) { return x !== m && !x.fini && x.resetT <= 0; });
+  if (k === 'raptor' && (m.racc || m.rampe || m.deltaT > 0)) return false; if (k === 'reynard' && (m.racc || m.rampe || m.deltaT > 0)) return false;
+  m.pouv = 0; this.evt('pouvoir', m, k);
+  if (k === 'leo') { autres.forEach(function (x) { var e = devant(x); if (e > -8 && e < Q.portee && !invincible(x)) { x.peurT = Q.peur; self.evt('peur', x, m); } }); this.obstacles.forEach(function (o) { var e = ((o.s - m.dist) % L + L) % L; if (o.actif && e < Q.portee) { if (o.vivant) { o.fuite = 4; o.fuiteV = o.d >= m.d ? 1 : -1; } else { o.actif = false; o.t = REGLES.obstacleRetour; o.vol = { t: 0, v: 20, h: 8, c: (o.d >= m.d ? 1 : -1) * 6 }; } } }); }
+  else if (k === 'lupo') { m.turboT = 3.8; m.freinT = m.gommeT = m.boueT = m.fumeeT = m.huileT = m.peurT = 0; }
+  else if (k === 'raptor') { this.planer(m, Q.vol); m.ailes = true; }
+  else if (k === 'kong') { [0, 1, 2, 3].forEach(function (i) { self.flaques.push({ dist: m.dist - 5 - i * 5, d: borner(m.d + [0, -2.1, 2.1, 0.4][i], -self.piste.demi + 0.6, self.piste.demi - 0.6), t: 30, de: m, banane: true }); }); }
+  else if (k === 'croc') { var c = autres.filter(function (x) { return Math.abs(devant(x)) < 160 && !invincible(x); }).sort(function (a, b) { return (b.objet ? 1 : 0) - (a.objet ? 1 : 0) || Math.abs(devant(a)) - Math.abs(devant(b)); })[0]; m.objet = c && c.objet ? c.objet : ['turbo', 'missile', 'delta'][Math.floor(this.alea() * 3)]; m.objetT = REGLES.bonusDuree; if (c) { c.objet = null; c.objetT = 0; c.gommeT = Math.max(c.gommeT, 1.4); this.evt('croque', c, m); } }
+  else if (k === 'reynard') { m.dist += 55; m.d = borner(m.d, -this.piste.demi + 1, this.piste.demi - 1); m.fantomeT = 2; m.v = Math.max(m.v, 30); }
+  else { m.powK = k; m.powT = k === 'rambo' ? Q.charge : k === 'barnabe' ? Q.geant : Q.bulle; if (k === 'rambo') m.turboT = Math.max(m.turboT, Q.charge); }
+  return true;
+};
 Course.prototype.classer = function () {
   var ordre = this.motos.slice().sort(function (a, b) {
     if (a.fini && b.fini) return a.temps - b.temps;
@@ -151,7 +254,7 @@ Course.prototype.utiliser = function (m) {
     var chef = this.ordre.filter(function (x) { return !x.fini; })[0];
     if (!chef || chef === m || chef.resetT > 0) { this.evt('refus', m); return false; }
     ['dist', 'd', 'phi', 'v'].forEach(function (k) { var t = m[k]; m[k] = chef[k]; chef[k] = t; });
-    [m, chef].forEach(function (x) { x.z = x.vz = 0; x.vol = false; x.rampe = x.figure = null; });
+    [m, chef].forEach(function (x) { x.racc = null; x.z = x.vz = x.deltaT = 0; x.vol = x.projete = false; x.rampe = x.figure = null; });
     m.flashT = chef.flashT = 0.7;
     m.fantomeT = chef.fantomeT = 1.5;
     m.tour = Math.max(0, Math.floor(m.dist / this.piste.L)); chef.tour = Math.max(0, Math.floor(chef.dist / this.piste.L));
@@ -160,14 +263,19 @@ Course.prototype.utiliser = function (m) {
     this.classer();
   } else if (o === 'turbo') {
     m.turboT = 2.4; this.evt('turbo', m);
+  } else if (o === 'missile') {
+    this.tirer(m);
+  } else if (o === 'delta') {
+    this.planer(m, DELTA.duree);
   } else if (o === 'huile') {
+    if (m.racc) { this.evt('refus', m); return false; }
     this.flaques.push({ dist: m.dist - 5, d: m.d, t: 30, de: m });
     this.evt('huile', m);
   } else {
     var touches = 0, tous = o === 'gomme' || o === 'fumee';
     this.motos.forEach(function (x) {
       if (x === m || x.fini || (!tous && x.place >= m.place)) return;
-      touches++;
+      touches++; if (invincible(x)) return;
       if (o === 'gomme') { x.gommeT = 3.5; self.evt('gommeSubi', x, m); }
       else if (o === 'fumee') { x.fumeeT = 5; self.evt('fumeeSubie', x, m); }
       else if (o === 'frein') { x.freinT = 3; self.evt('freinSubi', x, m); }
@@ -180,43 +288,102 @@ Course.prototype.utiliser = function (m) {
   return true;
 };
 
-Course.prototype.sortie = function (m) {
+// Missile : rejoint la moto juste devant, ou file droit sur le prochain obstacle s'il n'y a personne
+Course.prototype.tirer = function (m) {
+  var c = null, e = 1e9; this.motos.forEach(function (x) { var q = x.dist - m.dist; if (x !== m && !x.fini && q > 0 && q < e) { e = q; c = x; } });
+  if (e > 700) c = null; var B = this.boss, L = this.piste.L, eb = ((B.s - m.dist) % L + L) % L, vb = B.etat === 'actif' && eb < 190 && eb < e + 30; if (vb) c = null;
+  this.missiles.push({ de: m, cible: c, dist: m.dist + 2.2, d: m.d, h: m.z + 1, v: m.v + 34, reste: vb ? borner(eb / 75, 0.7, 2.2) : c ? borner(e / 42, 1.1, 3.4) : 1.8, T: 0, boss: vb });
+  this.evt('missile', m, c); if (c) { c.alerteT = this.missiles[this.missiles.length - 1].reste; this.evt('missileAlerte', c, m); }
+};
+Course.prototype.guider = function (dt) {
+  var self = this, L = this.piste.L;
+  this.missiles = this.missiles.filter(function (x) {
+    x.T += dt; x.reste -= dt; var c = x.cible;
+    if (x.boss) { // tir sur le boss
+      var bo = self.boss, eq = ((bo.s - x.dist) % L + L * 1.5) % L - L / 2, k = Math.min(1, dt / Math.max(x.reste, dt)); x.dist += eq * k; x.d += (bo.c * (self.piste.demi + 6) - x.d) * k; x.h += (4.5 - x.h) * k; if (x.reste > 0) return true;
+      self.evt('missileBoum', x.de, x); if (bo.etat !== 'actif' && bo.etat !== 'eveil') return false; bo.vie--; bo.choc = 0.8; if (bo.vie <= 0) { bo.etat = 'ko'; bo.t = 0; bo.tirs = []; self.charger(x.de, 1); self.evt('bossKo', x.de); } else self.evt('bossBlesse', x.de); return false;
+    }
+    if (!c) { // tir droit devant : pulvérise le premier obstacle venu
+      var a0 = x.dist; x.dist += (x.v + 30) * dt; x.d = borner(x.d, -self.piste.demi, self.piste.demi);
+      var t = self.obstacles.filter(function (o) { if (!o.actif || Math.abs(o.d - x.d) > 1.6) return false; var q = ((o.s - a0) % L + L) % L; return q <= x.dist - a0 + 0.5; })[0];
+      if (t) { t.actif = false; t.t = REGLES.obstacleRetour; t.vol = { t: 0, v: 24, h: 9, c: 3 }; self.evt('missileBoum', x.de, x); return false; }
+      if (x.reste <= 0) { self.evt('missileBoum', x.de, x); return false; }
+      return true;
+    }
+    if (c.fini) { self.evt('missileBoum', x.de, x); return false; }
+    var r = Math.max(x.reste, dt); x.dist += c.v * dt + (c.dist - x.dist) * Math.min(1, dt / r);
+    // il anticipe la trajectoire, puis ne corrige plus à la dernière demi-seconde : un coup de guidon suffit à l'éviter
+    if (x.reste > 0.5) { x.vd = x.cd === undefined ? 0 : (x.vd || 0) + ((c.d - x.cd) / dt - (x.vd || 0)) * Math.min(1, dt * 14); x.cd = c.d; x.but = c.d; } else x.but += (x.vd || 0) * dt;
+    x.d += (x.but - x.d) * Math.min(1, dt * 12);
+    x.h += (1 + c.z - x.h) * Math.min(1, dt * 4);
+    if (x.reste > 0) return true;
+    x.dist = c.dist; c.alerteT = 0;
+    if (c.resetT > 0 || c.fantomeT > 0 || c.z > 1.2 || c.racc || invincible(c) || Math.abs(c.d - x.d) > 1.15) { self.evt('missileRate', c, x.de); return false; }
+    if (c.bouclier) { c.bouclier = false; c.flashT = 0.4; c.fantomeT = 1; self.evt('bouclierUse', c, 'missile'); return false; }
+    self.projeter(c);
+    self.charger(x.de, POUVOIR.missile); self.evt('missileTouche', c, x.de); self.evt('missileOk', x.de, c); return false;
+  });
+};
+Course.prototype.planer = function (m, duree) { m.deltaT = duree; m.vol = m.projete = false; m.rampe = m.figure = null; m.cabre = 0; m.turboT = 0; m.gommeT = m.freinT = 0; m.ailes = false; this.evt('delta', m); };
+// Delta-plane : la moto survole la route, relever le téléphone fait monter
+Course.prototype.survoler = function (m, dt) {
+  var D = DELTA, cible = m.deltaT < 1.3 ? 0 : m.cmd.cabre ? D.haut : D.bas, vz = borner((cible - m.z) * 2.2, -5.5, 5); m.vz += (vz - m.vz) * Math.min(1, dt * 4); m.z = Math.max(0.05, m.z + m.vz * dt);
+  var b = this.piste.demi + (m.deltaT < 1.6 ? -0.8 : D.marge); if (Math.abs(m.d) > b) { m.d += (borner(m.d, -b, b) - m.d) * Math.min(1, dt * 4); if (m.phi * m.d > 0) m.phi *= 1 - Math.min(1, dt * 5); }
+  if (m.deltaT > 0) return; m.deltaT = 0; m.ailes = false; m.vol = true; m.volT = 1; m.volD = 1; m.vz = Math.min(m.vz, -1.5); this.evt('deltaFin', m);
+};
+// Klaxon : les obstacles vivants détalent
+Course.prototype.klaxonner = function (m) {
+  var L = this.piste.L, n = 0; this.obstacles.forEach(function (o) { var e = ((o.s - m.dist) % L + L) % L; if (o.vivant && o.actif && e < 75) { o.fuite = 3.2; o.fuiteV = o.d >= m.d ? 1 : -1; n++; } }); return n;
+};
+Course.prototype.animerObstacles = function (dt) {
+  var t = this.t, D = this.piste.demi; this.obstacles.forEach(function (o) {
+    if (!o.vivant || !o.actif) return; var a = o.d;
+    if (o.fuite > 0) { o.fuite -= dt; o.d = borner(o.d + o.fuiteV * 7 * dt, -D - 1.6, D + 1.6); }
+    else { var v = o.d0 + Math.sin(t * o.w + o.ph) * o.amp; o.d += borner(v - o.d, -3 * dt, 3 * dt); }
+    if (Math.abs(o.d - a) > 1e-4) o.sens = o.d > a ? 1 : -1;
+  });
+};
+
+Course.prototype.sortie = function (m, ou) {
+  m.racc = null;
   if (m.bouclier) {
     m.bouclier = false; m.d = 0; m.phi = 0; m.v *= 0.75; m.flashT = 0.4; m.fantomeT = 1.2;
     this.evt('bouclierUse', m);
     return;
   }
   m.sorties++;
-  m.resetT = REGLES.resetDuree; m.v = 0; m.turboT = 0; m.cabre = 0; m.huileT = 0; m.z = m.vz = 0; m.rampe = null;
-  this.evt('sortie', m);
+  m.resetT = REGLES.resetDuree; m.v = 0; m.turboT = 0; m.ailes = false; m.cabre = 0; m.huileT = 0; m.z = m.vz = m.deltaT = 0; m.rampe = null;
+  this.evt('sortie', m, ou);
 };
 
 // Obstacle percuté : il s'envole, la moto perd de la vitesse
 Course.prototype.heurter = function (m, o) {
   var c = m.d >= o.d ? 1 : -1, doux = this.aide.bords && m.humain; o.actif = false; o.t = REGLES.obstacleRetour; o.vol = { t: 0, v: m.v * 0.9 + 6, h: 6 + m.v * 0.09, c: -c * 3.2 }; m.obsT = 0.8;
   if (m.bouclier) { m.bouclier = false; m.flashT = 0.4; m.fantomeT = 1; this.evt('bouclierUse', m, 'obstacle'); return; }
-  if (m.turboT > 0) m.v *= 0.86; else { m.v *= doux ? REGLES.obstaclePerteFacile : REGLES.obstaclePerte; m.phi += c * 0.05; }
+  if (invincible(m)) { m.obsT = 0; this.evt('ecrase', m, o); return; } if (m.turboT > 0) m.v *= 0.86; else { m.v *= doux ? REGLES.obstaclePerteFacile : REGLES.obstaclePerte; m.phi += c * 0.05; }
   this.evt('obstacle', m, o);
 };
 
 Course.prototype.decoller = function (m, vz) {
-  m.rampe = null; m.vol = true; m.vz = vz; m.volT = 0; m.volD = (vz + Math.sqrt(vz * vz + 2 * REGLES.gravite * m.z)) / REGLES.gravite; this.evt('saut', m);
+  m.rampe = null; m.vol = true; m.vz = vz; m.volT = 0; m.volD = (vz + Math.sqrt(vz * vz + 2 * this.gravite * m.z)) / this.gravite; this.evt('saut', m);
 };
 Course.prototype.figurer = function (m) { // téléphone droit : salto ; penché : vrille de ce côté
   var d = m.ia ? (this.alea() - 0.5) * 2 : m.cmd.dir; m.figure = d > 0.3 ? 'vrilleD' : d < -0.3 ? 'vrilleG' : 'salto'; m.figT = 0; m.figD = Math.max(0.42, (m.volD - m.volT) * 0.86); m.veutFig = false; this.evt('acrobatie', m, m.figure);
 };
 // Saut : la moto suit la route en l'air, la gravité fait le reste
 Course.prototype.voler = function (m, dt) {
-  m.volT += dt; m.vz -= REGLES.gravite * dt; m.z += m.vz * dt;
+  m.volT += dt; m.vz -= this.gravite * dt; m.z += m.vz * dt;
   if (!m.figure && m.volT < 0.35 && m.cmd.cabre && m.volD > 0.55) this.figurer(m);
   if (m.figure) m.figT += dt;
   if (m.z > 0) return;
   m.z = m.vz = 0; m.vol = false; m.cabre = 0; m.dejaCabre = false; m.cabreT = 0; m.cabreRepos = 0.4;
-  if (m.figure) { m.figures++; m.turboT = Math.max(m.turboT, 1.1); this.evt('figure', m, m.figure); m.figure = null; } else this.evt('atterrir', m);
+  if (m.projete) { m.projete = false; m.figure = null; m.fantomeT = 1.2; this.evt('atterrir', m, 'projete'); }
+  else if (m.figure) { m.figures++; this.charger(m, POUVOIR.figure); m.turboT = Math.max(m.turboT, 1.1); this.evt('figure', m, m.figure); m.figure = null; } else this.evt('atterrir', m);
 };
 
 Course.prototype.piloterIA = function (m, dt) {
-  var P = this.piste, ia = m.ia, c = m.cmd, v = Math.max(m.v, 4), G = REGLES.grip, i;
+  var P = this.piste, ia = m.ia, c = m.cmd, v = Math.max(m.v, 4), G = this.grip, i;
+  if (m.racc) { var S = lieuDe(m), va = 60, q; c.cabre = false; for (q = 0; q < 70; q += 7) va = Math.min(va, Math.sqrt(Math.pow(P.vitesseMax(S + q, G * 0.75), 2) + 26 * Math.max(0, q - 5))); c.dir = borner((P.val(P.courbure, S + v * 0.08) * v + (borner(-m.d * 0.07, -0.2, 0.2) - m.phi) * 3.2) / Math.min(REGLES.virageMax, G / v), -1, 1); c.gaz = m.v < va ? 1 : 0; c.frein = m.v > va + 1.5 ? 1 : 0; return; }
   // Place visée : trajectoire intérieure + évitement
   var kAv = P.val(P.courbure, m.dist + v * 0.9);
   ia.voieT -= dt;
@@ -241,6 +408,7 @@ Course.prototype.piloterIA = function (m, dt) {
     if (er < 95 && er > 0.5) { if (ia.rampeIci !== ra.i) { ia.rampeIci = ra.i; ia.saute = this.alea() < 0.5; ia.figure = this.alea() < 0.6; } if (ia.saute) cible = ra.d; else if (Math.abs(cible - ra.d) < RAMPE.w + 0.8) cible = ra.d + (ra.d > 0 ? -1 : 1) * (RAMPE.w + 1); }
   }
   if (m.rampe && ia.figure) c.cabre = true;
+  if (m.deltaT > 0) c.cabre = m.phase % 2 < 1;
   if (!m.objet && !m.bouclier) for (i = 0; i < this.bonus.length; i++) {
     var b = this.bonus[i];
     if (!b.actif) continue;
@@ -252,6 +420,9 @@ Course.prototype.piloterIA = function (m, dt) {
       break;
     }
   }
+  if (this.boss.etat === 'actif') this.boss.tirs.forEach(function (x) { var e = ((x.s - m.dist) % P.L + P.L) % P.L; if (e < v * 1.6 && Math.abs(x.d - cible) < 2.6 && ia.talent > 0.92) cible = x.d + (x.d > 0 ? -3 : 3); });
+  if (P.racc) { var er2 = ((P.racc.a - m.dist) % P.L + P.L) % P.L; if (er2 < 50 && ia.raccIci !== m.tour) { ia.raccIci = m.tour; ia.coupe = this.alea() < 0.14 * this.niveau; } if (ia.coupe && ia.raccIci === m.tour && (er2 < 50 || er2 > P.L - 24)) cible = P.racc.c * (P.demi + 0.4); }
+  if (m.pouv >= 1 && !m.fini) { ia.powT = (ia.powT === undefined ? 3 + this.alea() * 9 : ia.powT) - dt; if (ia.powT <= 0 && Math.abs(kAv) < 0.012) { this.pouvoir(m); ia.powT = undefined; } }
   var phiV = borner((cible - m.d) * 0.055, -0.2, 0.2);
   var lacet = P.val(P.courbure, m.dist + v * 0.08) * v + (phiV - m.phi) * 3.2;
   c.dir = borner(lacet / Math.min(REGLES.virageMax, G / v), -1, 1);
@@ -273,7 +444,7 @@ Course.prototype.piloterIA = function (m, dt) {
   if (m.objet && !m.fini) {
     ia.objT -= dt;
     if (ia.objT <= 0) {
-      if (m.objet !== 'turbo' || Math.abs(kAv) < 0.006) { this.utiliser(m); ia.objT = 1.5; }
+      if ((m.objet !== 'turbo' || Math.abs(kAv) < 0.006) && !m.vol && !m.rampe && (m.objet !== 'missile' || m.place > 1)) { this.utiliser(m); ia.objT = 1.5; }
     }
   } else ia.objT = 1.5 + this.alea() * 3;
 };
@@ -290,7 +461,8 @@ Course.prototype.avancer = function (dt) {
       if (!m.ia) m.ia = { talent: 0.9, voie: 0, voieT: 0, objT: 0, cabreIci: -1 };
       this.piloterIA(m, dt);
     }
-    ['turboT', 'huileT', 'freinT', 'boueT', 'gommeT', 'fumeeT', 'obsT', 'fantomeT', 'flashT', 'cabreRepos'].forEach(function (k) { if (m[k] > 0) m[k] = Math.max(0, m[k] - dt); });
+    if (!m.fini) this.charger(m, dt / (m.ia ? POUVOIR.pleinIA : POUVOIR.plein)); if (m.powT > 0 && m.powT <= dt) this.evt('pouvoirFin', m, m.powK);
+    ['powT', 'peurT', 'deltaT', 'alerteT', 'turboT', 'huileT', 'freinT', 'boueT', 'gommeT', 'fumeeT', 'obsT', 'fantomeT', 'flashT', 'cabreRepos'].forEach(function (k) { if (m[k] > 0) m[k] = Math.max(0, m[k] - dt); });
     if (m.objet && !m.fini && (m.objetT -= dt) <= 0) { this.evt('expire', m, m.objet); m.objet = null; m.objetT = 0; }
     if (m.bouclier && !m.fini && (m.bouclierT -= dt) <= 0) { m.bouclier = false; m.bouclierT = 0; this.evt('expire', m, 'bouclier'); }
     if (m.resetT > 0) {
@@ -301,7 +473,8 @@ Course.prototype.avancer = function (dt) {
       continue;
     }
     // Cabrage
-    var veut = c.cabre && m.v > R.cabreVmin && m.cabreRepos <= 0 && !m.fini && !m.vol;
+    var plane = m.deltaT > 0 || m.z > 0 && !m.vol && !m.rampe; // sous le delta-plane, jusqu'au repli de l'aile
+    var veut = c.cabre && m.v > R.cabreVmin && m.cabreRepos <= 0 && !m.fini && !m.vol && !plane;
     if (veut && m.cabreT < R.cabreMax) {
       if (!m.dejaCabre) { m.dejaCabre = true; this.evt('cabre', m); }
       m.cabreT += dt;
@@ -314,11 +487,12 @@ Course.prototype.avancer = function (dt) {
     var vmax = R.vmax, acc = R.accel;
     if (m.turboT > 0) { vmax *= 1.3; acc += 17; }
     if (m.freinT > 0) vmax *= 0.5; else if (m.gommeT > 0) vmax *= 0.56;
-    var gaz = m.turboT > 0 && !c.frein ? 1 : c.gaz, v0 = m.v;
-    if (!m.ia && this.aide.freinAuto && !m.fini) {
+    if (plane) { vmax *= 1.12; acc += 9; } if (m.peurT > 0) vmax *= 0.55; if (m.powT > 0 && m.powK === 'barnabe') { vmax *= 1.08; acc += 5; } var S = lieuDe(m);
+    var gaz = (m.turboT > 0 || plane) && !c.frein ? 1 : c.gaz, v0 = m.v;
+    if (!m.ia && this.aide.freinAuto && !m.fini && !plane) {
       var lim = 200;
       for (var a = 0; a < 70; a += 10) {
-        var vc = P.vitesseMax(m.dist + a, R.grip * this.aide.freinAuto);
+        var vc = P.vitesseMax(S + a, this.grip * this.aide.freinAuto);
         lim = Math.min(lim, Math.sqrt(vc * vc + 2 * 15 * a));
       }
       if (m.v > lim) { gaz = 0; m.v -= 12 * dt; }
@@ -327,18 +501,18 @@ Course.prototype.avancer = function (dt) {
     else if (gaz > 0 && m.v < vmax) m.v += acc * gaz * (1 - Math.pow(m.v / vmax, 2.2)) * dt;
     else m.v -= (R.roueLibre + R.trainee * m.v) * dt;
     if (m.v > vmax) m.v -= (m.v - vmax) * Math.min(1, 2.2 * dt);
-    m.v -= P.val(P.pente, m.dist) * 4 * dt; if (m.vol) m.v = Math.max(m.v, v0 - 2 * dt);
+    if (!plane) m.v -= P.val(P.pente, S) * 4 * dt; if (m.vol) m.v = Math.max(m.v, v0 - 2 * dt);
     if (m.huileT > 0) m.v -= m.v * 0.22 * dt;
     if (m.v < 0.15 && gaz <= 0) m.v = 0;
     m.v = Math.max(0, m.v);
     m.accel += ((m.v - v0) / dt - m.accel) * Math.min(1, dt * 8);
     // Direction
     var consigne = c.dir;
-    if (m.huileT > 0) consigne = consigne * 0.35 + Math.sin(m.huileT * 11 + m.phase) * 0.55 * Math.min(1, m.huileT);
+    if (m.huileT > 0) consigne = consigne * 0.35 + Math.sin(m.huileT * 11 + m.phase) * 0.55 * Math.min(1, m.huileT); if (m.peurT > 0) consigne += Math.sin(this.t * 31 + m.phase) * 0.16;
     m.dir += (consigne - m.dir) * Math.min(1, dt * 7.5);
-    var omega = m.v < 0.5 ? 0 : Math.min(R.virageMax * Math.min(1, m.v / 5), R.grip / Math.max(m.v, 1));
+    var omega = m.v < 0.5 ? 0 : Math.min(R.virageMax * Math.min(1, m.v / 5), this.grip / Math.max(m.v, 1));
     var autorite = 1 - 0.5 * (m.cabre / R.cabreAngle);
-    var k = P.val(P.courbure, m.dist), lacet = m.dir * omega * autorite;
+    var k = P.val(P.courbure, S), lacet = m.dir * omega * autorite;
     if (!m.ia) {
       var suivi = k * m.v * this.aide.suivi;
       lacet = borner(lacet + suivi, -omega * 1.12, omega * 1.12);
@@ -346,15 +520,19 @@ Course.prototype.avancer = function (dt) {
     }
     var ds = m.v * Math.cos(m.phi) / Math.max(0.4, 1 - k * m.d);
     if (m.vol) { lacet = k * ds + m.dir * 0.16; m.phi -= m.phi * 1.6 * dt; }
+    else if (plane) { lacet = k * ds + m.dir * 0.5; m.phi -= m.phi * 1.5 * dt; m.phi = borner(m.phi, -0.24, 0.24); }
     m.phi = borner(m.phi + (lacet - k * ds) * dt, -0.9, 0.9);
     m.d += m.v * Math.sin(m.phi) * dt;
-    m.dist += ds * dt;
+    this.rouler(m, ds * dt); if (m.racc) { m.lean += (borner(Math.atan(lacet * m.v / 9.81), -0.88, 0.88) - m.lean) * Math.min(1, dt * 9); m.assiette *= 1 - Math.min(1, dt * 9); continue; }
+    if (P.racc && !m.vol && !plane && !m.rampe && !m.fini && this.entrerRacc(m)) continue;
     // Rampes et sauts
     var pas = m.dist - avant, cibleA = 0;
-    if (m.vol) { this.voler(m, dt); m.d = borner(m.d, -P.demi + 0.4, P.demi - 0.4); }
+    if (plane) this.survoler(m, dt);
+    else if (m.vol) { this.voler(m, dt); m.d = borner(m.d, -P.demi + 0.4, P.demi - 0.4); }
     else if (m.rampe) {
       var u = m.dist - m.rampeS, bord = Math.abs(m.d - m.rampe.d) > RAMPE.w + 0.25;
-      if (u > RAMPE.l || bord) { m.z = hauteurRampe(u); this.decoller(m, bord ? 1.5 : borner(m.v * 0.215, R.volMin, R.volMax)); if (!bord && (c.cabre || m.cabre > 0.15) && !m.fini) this.figurer(m); }
+      if (u > RAMPE.l && m.rampe.delta) { m.z = hauteurRampe(u); m.vz = 5; this.planer(m, DELTA.duree * 0.8); }
+      else if (u > RAMPE.l || bord) { m.z = hauteurRampe(u); this.decoller(m, bord ? 1.5 : borner(m.v * 0.215, R.volMin, R.volMax)); if (!bord && (c.cabre || m.cabre > 0.15) && !m.fini) this.figurer(m); }
       else { m.z = hauteurRampe(u); cibleA = Math.atan(RAMPE.h / RAMPE.l * 1.5 * Math.sqrt(u / RAMPE.l)); }
     } else for (j = 0; j < this.rampes.length; j++) {
       var ra = this.rampes[j], re = ((m.dist - ra.s) % L + L) % L, lat = m.d - ra.d;
@@ -365,7 +543,7 @@ Course.prototype.avancer = function (dt) {
     if (m.vol) cibleA = Math.atan2(m.vz, Math.max(14, m.v)) * 0.8;
     m.assiette += (cibleA - m.assiette) * Math.min(1, dt * 9);
     // Niveau très facile : le bord freine et fait vibrer, sans jamais laisser sortir
-    if (this.aide.bords && m.humain && !m.fini && !m.vol) {
+    if (this.aide.bords && m.humain && !m.fini && !m.vol && !plane) {
       var lim = P.demi - 0.5, cote = m.d < 0 ? -1 : 1; m.bordC = 0;
       if (Math.abs(m.d) >= lim) {
         m.d = cote * lim; if (m.phi * cote > 0) m.phi = -cote * 0.015; m.bordT = 0.16; m.bordS = cote;
@@ -376,7 +554,7 @@ Course.prototype.avancer = function (dt) {
         if (this.t - m.bordE > 0.36 && m.v > 2) { m.bordE = this.t; this.evt('bord', m, m.bordS); }
       }
     }
-    var angle = m.vol ? 0 : Math.atan(lacet * m.v / 9.81);
+    var angle = m.vol ? 0 : plane ? m.dir * 0.62 : Math.atan(lacet * m.v / 9.81); if (plane) m.assiette += (borner(m.vz * 0.05, -0.25, 0.25) - m.assiette) * Math.min(1, dt * 5);
     m.lean += (borner(angle, -0.88, 0.88) - m.lean) * Math.min(1, dt * 9);
     // Tours
     var tour = Math.floor(m.dist / L);
@@ -400,14 +578,15 @@ Course.prototype.avancer = function (dt) {
         var b = this.bonus[j];
         if (!b.actif) continue;
         var e = b.s - sA; if (e < 0) e += L;
-        if (e <= av + 1.2 && Math.abs(b.d - m.d) < 1.55 && (m.cabre > 0.22 || m.z > 0.7)) {
+        if (e <= av + 1.2 && Math.abs(b.d - m.d) < 1.55 && (m.cabre > 0.22 || m.z > 0.7) && m.z < 4.4) {
           b.actif = false; b.t = R.bonusRetour;
           var o = this.tirerObjet(m);
           if (o === 'bouclier') { if (m.bouclier) o = 'turbo'; else { m.bouclier = true; m.bouclierT = R.bonusDuree; } }
-          if (o !== 'bouclier') { m.objet = o; m.objetT = R.bonusDuree; }
+          this.charger(m, POUVOIR.bonus); if (o !== 'bouclier') { m.objet = o; m.objetT = R.bonusDuree; }
           this.evt('bonus', m, o);
         }
       }
+      if (this.glisse && m.z < 0.4 && this.t - m.mareE > 0.7) for (j = 0; j < this.mares.length; j++) { var ma = this.mares[j], em = ma.s - sA; if (em < -L / 2) em += L; if (em > -ma.r && em <= av + ma.r && Math.abs(ma.d - m.d) < ma.r + 0.2) { m.mareE = this.t; if (this.meteo === 'etoiles') this.charger(m, 0.04); else { m.v *= 0.955; if (!invincible(m)) m.phi += (this.alea() - 0.5) * 0.09; } this.evt('mare', m, this.meteo); break; } }
       if (m.z < 0.95 && m.obsT <= 0 && m.fantomeT <= 0) for (j = 0; j < this.obstacles.length; j++) {
         var ob = this.obstacles[j]; if (!ob.actif) continue;
         var eo = ob.s - sA; if (eo < -L / 2) eo += L;
@@ -417,19 +596,23 @@ Course.prototype.avancer = function (dt) {
         var f = this.flaques[j];
         if (f.t <= 0 || (f.de === m && f.t > 28.5) || m.fantomeT > 0) continue;
         var ef = ((f.dist - m.dist) % L + L) % L; if (ef > L / 2) ef -= L;
-        if (Math.abs(ef) < 1.6 && Math.abs(f.d - m.d) < 1.25) { f.t = 0; m.huileT = 1.5; this.evt('glisse', m); }
+        if (Math.abs(ef) < 1.6 && Math.abs(f.d - m.d) < 1.25) { f.t = 0; if (invincible(m)) continue; m.huileT = 1.5; this.evt('glisse', m, f.banane ? 'banane' : ''); }
       }
     }
-    if (Math.abs(m.d) > P.demi + R.marge) {
-      if (m.ia && m.fini) { m.d = 0; m.phi = 0; } else this.sortie(m);
+    if (Math.abs(m.d) > P.demi + 0.15 && !plane) { // sur un pont, pas de marge : on passe par-dessus la rambarde
+      var pont = P.surPont(m.dist) > 0; if (!pont && Math.abs(m.d) <= P.demi + R.marge) continue;
+      if (m.ia && m.fini) { m.d = 0; m.phi = 0; } else this.sortie(m, pont ? 'pont' : '');
     }
   }
+  this.guider(dt); this.animerObstacles(dt); this.animerBoss(dt);
   // Contacts entre motos
   for (i = 0; i < this.motos.length; i++) for (j = i + 1; j < this.motos.length; j++) {
     var A = this.motos[i], B = this.motos[j];
-    if (A.resetT > 0 || B.resetT > 0 || A.fantomeT > 0 || B.fantomeT > 0 || Math.abs(A.z - B.z) > 0.9) continue;
+    if (A.resetT > 0 || B.resetT > 0 || A.fantomeT > 0 || B.fantomeT > 0 || Math.abs(A.z - B.z) > 0.9 || A.racc !== B.racc) continue;
     var ds2 = ((A.dist - B.dist) % L + L) % L; if (ds2 > L / 2) ds2 -= L;
     var dd = A.d - B.d;
+    var gA = invincible(A), gB = invincible(B), large = (A.powT > 0 && A.powK === 'barnabe') || (B.powT > 0 && B.powK === 'barnabe') ? 0.9 : gA || gB ? 0.45 : 0;
+    if (gA !== gB && Math.abs(ds2) < 2 + large && Math.abs(dd) < 0.95 + large) { var vi = gA ? B : A, po = gA ? A : B; if (!vi.vol) { this.projeter(vi); vi.d = borner(vi.d + (vi.d >= po.d ? 1 : -1) * 0.6, -P.demi + 0.6, P.demi - 0.6); this.evt('bouscule', vi, po); } continue; }
     if (Math.abs(ds2) < 2 && Math.abs(dd) < 0.95) {
       var pousse = (0.95 - Math.abs(dd)) * 0.5 * (dd >= 0 ? 1 : -1);
       A.d += pousse; B.d -= pousse;
@@ -456,4 +639,4 @@ Course.prototype.avancer = function (dt) {
   }
 };
 
-if (typeof module !== 'undefined') module.exports = { RAMPE: RAMPE, hauteurRampe: hauteurRampe, Course: Course, REGLES: REGLES, BONUS: BONUS, POINTS: POINTS, borner: borner, AIDES: AIDES };
+if (typeof module !== 'undefined') module.exports = { lieuDe: lieuDe, invincible: invincible, POUVOIRS: POUVOIRS, POUVOIR: POUVOIR, METEO: METEO, meteoDe: meteoDe, BOSS: BOSS, DELTA: DELTA, RAMPE: RAMPE, hauteurRampe: hauteurRampe, Course: Course, REGLES: REGLES, BONUS: BONUS, POINTS: POINTS, borner: borner, AIDES: AIDES };

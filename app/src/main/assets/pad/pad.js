@@ -86,14 +86,15 @@
     else if (o.t === 'calibrer') tCal = performance.now() + (Math.abs(tangage - neutre) > 14 ? 1600 : 900);
     else if (o.t === 'fx') ressentir(o.k, o.o, o.p);
     else if (o.t === 'musique') { sono = o; morceaux(); }
-    else if (o.t === 'hud') { $('place').textContent = o.p + (o.p === 1 ? 'er' : 'e'); $('tour').textContent = o.fini ? 'Arrivé' : 'Tour ' + o.tour + '/' + o.tours + (o.b ? ', bouclier' : ''); var b = $('bonus'); b.disabled = !o.o; b.classList.toggle('pret', !!o.o); b.firstChild.textContent = o.o ? o.nomo : 'Pas de bonus'; fin30 = o.o ? o.r : 0; b.style.setProperty('--t', o.o ? (o.r / 30 * 100) + '%' : '0%'); b.classList.toggle('presse', !!o.o && o.r <= 8); $('reste').textContent = o.o ? o.r + ' s' : ''; }
+    else if (o.t === 'photo') { if (!o.i) cliches = []; cliches[o.i] = o.d; if (cliches.filter(Boolean).length === o.n) montrerPhoto('data:image/jpeg;base64,' + cliches.join('')); }
+    else if (o.t === 'hud') { var q = $('pouvoir'); q.style.setProperty('--w', (o.w || 0) + '%'); q.classList.toggle('pret', o.w >= 100 && !o.fini); q.lastChild.textContent = o.w >= 100 ? o.wn || 'Pouvoir' : ''; $('place').textContent = o.p + (o.p === 1 ? 'er' : 'e'); $('tour').textContent = o.fini ? 'Arrivé' : 'Tour ' + o.tour + '/' + o.tours + (o.b ? ', bouclier' : ''); var b = $('bonus'); b.disabled = !o.o; b.classList.toggle('pret', !!o.o); b.firstChild.textContent = o.o ? o.nomo : 'Pas de bonus'; fin30 = o.o ? o.r : 0; b.style.setProperty('--t', o.o ? (o.r / 30 * 100) + '%' : '0%'); b.classList.toggle('presse', !!o.o && o.r <= 8); $('reste').textContent = o.o ? o.r + ' s' : ''; }
     else if (o.t === 'fin') $('texte').textContent = 'Terminé : ' + o.p + (o.p === 1 ? 'er' : 'e');
     else if (o.t === 'avatars') { pris = o.pris || {}; if (o.refus) ressentir('refus'); galerie(); }
     else if (o.t === 'plein') alerter('Les 4 places sont prises. Attendez la prochaine partie.');
   }
   function peindre() {
     var gal = (!avatar || rouvrir) && ecran !== 'course' && ecran !== 'pause' && ecran !== 'charge'; if (ecran === 'course' || !hote) ouverte = false;
-    B.className = ecran + (tenue === 'v' ? ' vert' : '') + (hote ? ' hote' : '') + (capteur ? '' : ' sanscapteur') + (gal ? ' galerie' : ouverte ? ' sonotheque' : ''); if (gal) galerie();
+    var ph = B.classList.contains('photo') && ecran !== 'course' && ecran !== 'charge'; B.className = (ph ? 'photo ' : '') + ecran + (tenue === 'v' ? ' vert' : '') + (hote ? ' hote' : '') + (capteur ? '' : ' sanscapteur') + (gal ? ' galerie' : ouverte ? ' sonotheque' : ''); if (gal) galerie();
     var T = { menu: hote ? 'Vous pilotez le menu' : 'Prêt. Le menu se pilote avec la télécommande ou le premier téléphone.', charge: 'Préparation du circuit. Prenez votre position de conduite.', attente: 'Course en cours. Vous jouerez à la prochaine.', pause: 'Pause' };
     if (T[ecran]) $('texte').textContent = T[ecran] + (aide && ecran === 'menu' ? " Allongez le délai de mise en veille dans les réglages du téléphone." : '');
   }
@@ -117,10 +118,19 @@
   pedale('gaz', function (v) { gaz = v; }); pedale('frein', function (v) { frein = v; });
   function appui(n, f) { n.addEventListener('pointerdown', function (e) { e.preventDefault(); vibrer([25], 0); f(); }); }
   appui($('klaxon'), function () { dire({ t: 'klaxon' }); });
+  appui($('pouvoir'), function () { if ($('pouvoir').classList.contains('pret')) dire({ t: 'pouvoir' }); });
+  // ---------- Photo souvenir envoyée par la TV ----------
+  var cliches = [], photoURL = '', photoBlob = null;
+  function montrerPhoto(u) {
+    photoURL = u; var b = atob(u.split(',')[1]), t = new Uint8Array(b.length), i; for (i = 0; i < b.length; i++) t[i] = b.charCodeAt(i); photoBlob = new Blob([t], { type: 'image/jpeg' }); if (window.__url) URL.revokeObjectURL(window.__url); window.__url = URL.createObjectURL(photoBlob);
+    $('cliche').src = window.__url; var l = $('garder'); l.href = window.__url; l.download = 'funny-riders-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.jpg'; var f = null; try { f = new File([photoBlob], l.download, { type: 'image/jpeg' }); } catch (e) {} $('partager').hidden = !(f && navigator.canShare && navigator.canShare({ files: [f] })); $('partager').onclick = function () { navigator.share({ files: [f], title: 'Funny Riders' }).catch(function () {}); };
+    $('conseil').hidden = !ios; B.classList.add('photo'); $('revoir').hidden = false; vibrer([60, 60, 160], 3);
+  }
+  $('finphoto').onclick = function () { B.classList.remove('photo'); }; $('revoir').onclick = function () { B.classList.add('photo'); };
   // ---------- Musique, réservée au joueur 1 : morceau suivant en course, liste complète au menu et en pause ----------
   function morceaux() {
-    if (!sono) return; var L = [['alea', 'Surprise', 'Au hasard']].concat(sono.liste, [['aucune', 'Sans musique', '']]);
-    $('morceaux').innerHTML = L.map(function (m) { var p = m[0] === 'alea' || m[0] === 'aucune'; return '<button type="button" data-m="' + m[0] + '" aria-pressed="' + (sono.choix === m[0]) + '">' + (p ? '<i>' + (m[0] === 'alea' ? '?' : '') + '</i>' : '<img src="/lib/musique/' + m[0] + '.webp" alt="">') + '<span><b>' + m[1] + '</b><small>' + (sono.joue === m[0] ? 'En cours' : m[2]) + '</small></span></button>'; }).join('');
+    if (!sono) return; var L = [['radio', 'Radio Plein Gaz', 'Coco choisit et commente'], ['alea', 'Surprise', 'Au hasard']].concat(sono.liste, [['aucune', 'Sans musique', '']]);
+    $('morceaux').innerHTML = L.map(function (m) { var p = m[0] === 'alea' || m[0] === 'aucune' || m[0] === 'radio'; return '<button type="button" data-m="' + m[0] + '" aria-pressed="' + (sono.choix === m[0]) + '">' + (p ? '<i>' + (m[0] === 'alea' ? '?' : m[0] === 'radio' ? 'FM' : '') + '</i>' : '<img src="/lib/musique/' + m[0] + '.webp" alt="">') + '<span><b>' + m[1] + '</b><small>' + (sono.joue === m[0] ? 'En cours' : m[2]) + '</small></span></button>'; }).join('');
     if (suite) { suite = false; var c = sono.liste.filter(function (m) { return m[0] === sono.joue; })[0]; if (c) { var t = $('titre'); t.textContent = c[1]; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); } }
   }
   appui($('sono'), function () { if (ecran === 'course') { suite = true; dire({ t: 'musique', suivant: true }); } else { ouverte = true; peindre(); morceaux(); } });
@@ -132,7 +142,7 @@
     function m(on) { b.classList.toggle('on', on); if (b.hasAttribute('data-c')) tacCab = on ? 1 : 0; else tacDir = on ? +b.getAttribute('data-d') : 0; maj(); emettre(true); }
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} m(true); }); ['pointerup', 'pointercancel'].forEach(function (t) { b.addEventListener(t, function () { m(false); }); });
   });
-  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('contextmenu', function (e) { if (!e.target.closest || !e.target.closest('#photo')) e.preventDefault(); });
   document.addEventListener('touchmove', function (e) { if (lance && !(e.target.closest && e.target.closest('#morceaux'))) e.preventDefault(); }, { passive: false });
 
   // ---------- Sensations : vibration, éclair de couleur, et ronflement si l'appareil ne vibre pas ----------
@@ -143,6 +153,9 @@
     'echange': [5, '#ff5fa2', [40, 40, 60, 40, 90, 40, 130, 40, 180, 40, 420]], 'bouclierUse': [5, '#46c8ff', [260, 60, 90, 60, 60]], 'expire': [3, '#c9c4d4', [80, 140, 80]], 'refus': [1, '', [45, 45, 45, 45, 45]],
     'glisse': [5, '#a96af0', [90, 45, 90, 45, 90, 45, 90, 45, 90, 45, 90, 45, 90, 45, 90, 45, 90]], 'freinSubi': [5, '#6fdc4f', [380, 240, 380, 240, 380, 240, 380, 240, 300]], 'boueSubie': [5, '#b0713f', [340, 60, 70, 60, 70, 60, 70]], 'echangeSubi': [5, '#8f4fe0', [420, 40, 180, 40, 130, 40, 90, 40, 60]],
     'bonus:gomme': [3, '#ff8fd0', [70, 50, 70, 50, 190]], 'bonus:fumee': [3, '#c9c4d8', [70, 50, 70, 50, 190]], 'gomme': [3, '#ff8fd0', [60, 50, 60, 50, 140]], 'fumee': [3, '#c9c4d8', [260]], 'gommeSubi': [5, '#ff8fd0', [300, 170, 300, 170, 300, 170, 300, 170, 300, 170, 200]], 'fumeeSubie': [5, '#a9a2bd', [420, 90, 160, 90, 160]],
+    'bonus:missile': [3, '#ff5a3a', [60, 40, 60, 40, 60, 40, 220]], 'bonus:delta': [3, '#46e0e8', [60, 60, 110, 60, 190]], 'missile': [4, '#ff5a3a', [320, 40, 90, 40, 60]], 'missileAlerte': [5, '#ff3f55', [90, 150, 90, 130, 90, 110, 90, 90, 90, 70, 90, 50, 90, 40, 90, 30, 90]], 'missileTouche': [6, '#ff7a1c', [700, 60, 240, 60, 160, 60, 90]], 'missileOk': [5, '#ffcf2e', [80, 50, 80, 50, 260]], 'missileRate': [6, '#46e0e8', [60, 60, 60]], 'missileBoum': [3, '', [140]], 'delta': [4, '#46e0e8', [60, 40, 90, 40, 130, 40, 180, 40, 240]], 'deltaFin': [3, '', [90, 60, 60]],
+    'pouvoirPret': [3, '#ffcf2e', [50, 50, 50, 50, 50]], 'pouvoir': [5, '#ffcf2e', [120, 30, 160, 30, 220, 30, 320]], 'pouvoirFin': [2, '', [80, 60, 40]], 'peur': [5, '#8f4fe0', [40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 200]], 'croque': [5, '#3fb83f', [180, 60, 180]], 'bouscule': [5, '#ffffff', [380, 60, 160]], 'ecrase': [4, '', [140, 40, 60]],
+    'raccourci': [4, '#5fe06a', [220, 40, 60, 40, 60, 40, 60]], 'mare': [2, '', [70, 30, 40]], 'boss': [6, '#ff3f55', [420, 120, 420, 120, 420, 120, 800]], 'bossImpact': [4, '#ff9a24', [260, 40, 90]], 'bossTouche': [6, '#ff3f55', [700, 60, 240, 60, 160]], 'bossBlesse': [5, '#ffcf2e', [120, 50, 120, 50, 200]], 'bossKo': [6, '#ffcf2e', [100, 60, 100, 60, 100, 60, 500]],
     'obstacle': [5, '#ff3f55', [460, 60, 160]], 'saut': [4, '', [120]], 'acrobatie': [4, '#ffcf2e', [30, 45, 40, 45, 50, 45, 60, 45, 70, 45, 80, 45, 90, 45, 100]], 'figure': [5, '#ffcf2e', [260, 60, 100, 50, 100, 50, 260]], 'atterrir': [4, '', [230]],
     'choc': [4, '#ffffff', [200, 40, 70]], 'sortie': [6, '#ff3f55', [650, 90, 260, 90, 120]], 'retombe': [2, '', [110]], 'feu': [1, '', [70]], 'go': [4, '#6fdc4f', [380]], 'arrivee': [6, '#ffcf2e', [120, 60, 120, 60, 120, 60, 450]], 'essai': [6, '#ffcf2e', [180, 80, 280]]
   };

@@ -1,10 +1,10 @@
-// Tracés des 5 circuits et géométrie de la route (aucune dépendance, testable avec node)
+// Tracés des 10 circuits et géométrie de la route (aucune dépendance, testable avec node)
 // Repère : s = distance le long de la route, d = écart latéral (positif à droite), angle positif à droite.
 var CIRCUITS = [
   {
     id: 'corniche', nom: 'Riviera Gelato', borne: 'D 41', cap: '#f2b705', difficulte: 1,
     resume: 'Glaces géantes et canards en bord de mer',
-    largeur: 12.5, theme: 'corniche', depart: 420, graine: 11,
+    largeur: 12.5, raccourci: { a: 1186, b: 1540, c: -1, f: 0.8, nom: 'Grotte aux Glaces' }, theme: 'corniche', depart: 420, graine: 11, vivants: [0],
     // [x, z, altitude]
     pts: [[-330, 150, 21], [-200, 172, 17], [-70, 150, 15], [40, 172, 18], [170, 188, 22], [300, 150, 24],
       [352, 45, 27], [285, -48, 32], [165, -40, 36], [85, -98, 40], [-10, -160, 44], [-130, -150, 42],
@@ -13,7 +13,7 @@ var CIRCUITS = [
   {
     id: 'sousbois', nom: 'Forêt Bonbon', borne: 'D 17', cap: '#f2b705', difficulte: 2,
     resume: 'Virages rapides entre les champignons',
-    largeur: 11.5, theme: 'foret', depart: 1620, graine: 23,
+    largeur: 11.5, raccourci: { a: 482, b: 812, c: -1, f: 0.8, nom: 'Tronc Creux' }, theme: 'foret', depart: 1620, graine: 23, vivants: [1],
     pts: [[-260, 60, 6], [-190, 140, 9], [-90, 150, 14], [-20, 95, 11], [50, 62, 6], [130, 100, 9],
       [190, 170, 14], [290, 160, 17], [330, 70, 12], [280, -10, 7], [190, -40, 4], [130, -110, 8],
       [40, -150, 13], [-50, -110, 9], [-120, -60, 5], [-200, -90, 8], [-290, -60, 10]]
@@ -21,7 +21,7 @@ var CIRCUITS = [
   {
     id: 'canyon', nom: 'Canyon Disco', borne: 'N 113', cap: '#d8322a', difficulte: 3,
     resume: 'Lignes droites, épingles et cactus à lunettes',
-    largeur: 12.5, theme: 'canyon', depart: 200, graine: 37,
+    largeur: 12.5, raccourci: { a: 1042, b: 1312, c: 1, f: 1.4, nom: 'Mine Abandonnée' }, theme: 'canyon', depart: 200, graine: 37,
     pts: [[-380, -120, 8], [-230, -128, 7], [-80, -122, 9], [70, -130, 12], [205, -124, 15], [290, -90, 16],
       [292, -20, 17], [215, 8, 18], [120, -20, 17], [40, 0, 14], [30, 70, 12], [100, 110, 13],
       [210, 118, 17], [262, 180, 20], [205, 240, 21], [80, 236, 17], [-60, 228, 12], [-200, 222, 9],
@@ -30,7 +30,7 @@ var CIRCUITS = [
   {
     id: 'col', nom: 'Col en Fête', borne: 'D 902', cap: '#f2b705', difficulte: 4,
     resume: "Lacets enneigés, sapins et sucres d'orge",
-    largeur: 11, theme: 'neige', depart: 80, graine: 41,
+    largeur: 11, raccourci: { a: 1026, b: 1284, c: -1, f: 1.4, nom: 'Grotte de Glace' }, theme: 'neige', depart: 80, graine: 41,
     pts: [[-250, 190, 10], [-120, 200, 12], [10, 192, 16], [130, 200, 21], [205, 165, 25], [190, 105, 28],
       [90, 92, 33], [-30, 100, 38], [-95, 62, 41], [-60, 8, 44], [50, 0, 49], [160, 8, 54],
       [222, -40, 57], [180, -98, 59], [60, -108, 58], [-70, -92, 53], [-190, -112, 46], [-290, -80, 38],
@@ -39,13 +39,67 @@ var CIRCUITS = [
   {
     id: 'nuit', nom: 'Neon City', borne: 'N 7', cap: '#d8322a', difficulte: 5,
     resume: 'Angles droits sous les boules à facettes',
-    largeur: 12.5, theme: 'nuit', depart: 130, graine: 53,
+    largeur: 12.5, raccourci: { a: 1178, b: 1544, c: -1, f: 0.8, nom: 'Tunnel du Métro' }, theme: 'nuit', depart: 130, graine: 53,
     pts: [[-300, 160, 4], [-150, 162, 4], [0, 160, 4], [80, 150, 4], [104, 95, 4], [150, 62, 4],
       [260, 58, 5], [312, 20, 6], [310, -70, 7], [270, -120, 7], [170, -124, 6], [120, -90, 5],
       [105, -30, 4], [55, 0, 4], [-40, 2, 4], [-86, -34, 4], [-95, -110, 5], [-140, -152, 5],
       [-260, -150, 5], [-322, -120, 5], [-330, -40, 4], [-292, 0, 4], [-222, 14, 4], [-208, 62, 4], [-262, 84, 4], [-350, 82, 4], [-388, 118, 4], [-360, 156, 4]]
+  },
+  {
+    id: 'ferme', nom: 'Ferme en Folie', borne: 'C 12', cap: '#ffffff', difficulte: 2,
+    resume: 'Poules, vaches et ponts de bois',
+    largeur: 12.5, raccourci: { a: 410, b: 692, c: -1, f: 0.8, nom: 'Grange Mystère' }, theme: 'ferme', depart: 320, graine: 67, delta: true, vivants: [1, 2], nbObst: 3,
+    ponts: [[1060, 72], [1350, 92]], // [milieu, longueur] en mètres
+    pts: [
+      [-340, 110, 10], [-230, 150, 12], [-120, 120, 16], [-20, 150, 20], [90, 190, 18], [210, 180, 14],
+      [310, 130, 10], [330, 20, 8], [250, -50, 10], [150, -20, 14], [60, -60, 18], [70, -150, 22],
+      [-30, -200, 20], [-150, -170, 15], [-190, -70, 12], [-270, -40, 10], [-370, 10, 9]]
+  },
+  {
+    id: 'jungle', nom: 'Jungle Tamtam', borne: 'Piste 9', cap: '#ffd23a', difficulte: 3,
+    resume: 'Temples, grenouilles et ponts de lianes',
+    largeur: 11.5, raccourci: { a: 1626, b: 1884, c: 1, f: 1.1, nom: 'Temple Oublié' }, theme: 'jungle', depart: 1730, graine: 71, delta: true, vivants: [1, 2], nbObst: 3,
+    ponts: [[496, 92], [1290, 88]], // [milieu, longueur] en mètres
+    pts: [
+      [-320, 40, 14], [-280, 150, 18], [-170, 180, 22], [-90, 110, 26], [10, 100, 24], [70, 180, 20],
+      [180, 205, 18], [290, 150, 22], [300, 40, 28], [210, -10, 32], [120, 30, 30], [30, -20, 26],
+      [70, -110, 22], [190, -120, 18], [260, -190, 16], [170, -260, 18], [20, -240, 22], [-100, -190, 26],
+      [-130, -90, 22], [-230, -70, 16]]
+  },
+  {
+    id: 'falaises', nom: 'Falaises Pirates', borne: 'D 13', cap: '#e2342b', difficulte: 3,
+    resume: 'Ponts suspendus au-dessus des pieuvres',
+    largeur: 12, raccourci: { a: 474, b: 768, c: 1, f: 1.1, nom: 'Cale du Galion' }, theme: 'falaises', depart: 960, graine: 79, delta: true, vivants: [1],
+    ponts: [[270, 96], [1000, 130], [1330, 130], [2380, 130]], // [milieu, longueur] en mètres
+    pts: [
+      [-229, -162, 24], [-138, -241, 28], [-9, -230, 32], [120, -247, 36], [204, -152, 40], [293, -60, 42],
+      [258, 46, 40], [241, 166, 36], [106, 207, 33], [-14, 267, 30], [-129, 213, 28], [-235, 212, 27],
+      [-324, 156, 26], [-304, 61, 27], [-198, 48, 30], [-74, 110, 34], [64, 97, 38], [152, 0, 40],
+      [64, -97, 36], [-74, -110, 31], [-198, -48, 28], [-304, -61, 25], [-322, -138, 23]]
+  },
+  {
+    id: 'volcan', nom: 'Volcan Chamallow', borne: 'N 666', cap: '#ff5f2a', difficulte: 4,
+    resume: 'Rivières de lave, dragons et guimauves',
+    largeur: 12, raccourci: { a: 1554, b: 1824, c: 1, f: 0.8, nom: 'Tube de Lave' }, theme: 'volcan', depart: 1480, graine: 83, delta: true, vivants: [1],
+    ponts: [[480, 112], [1200, 84], [1490, 112]], // [milieu, longueur] en mètres
+    pts: [
+      [346, 0, 20], [259, 82, 24], [201, 148, 30], [176, 267, 34], [66, 326, 30], [-51, 254, 26],
+      [-108, 163, 30], [-193, 142, 38], [-340, 109, 44], [-391, 0, 40], [-296, -94, 34], [-171, -125, 30],
+      [-105, -159, 24], [-48, -237, 18], [65, -322, 14], [195, -296, 16], [241, -177, 18], [286, -91, 19]]
+  },
+  {
+    id: 'espace', nom: 'Lune Party', borne: 'Orbite 7', cap: '#46e8ff', difficulte: 5,
+    resume: 'Faible gravité : des sauts géants',
+    largeur: 13, raccourci: { a: 626, b: 920, c: 1, f: 0.8, nom: 'Trou de Ver' }, theme: 'espace', depart: 480, graine: 97, delta: true, vivants: [1, 2], nbObst: 3, gravite: 0.62,
+    ponts: [[230, 120], [1200, 160], [2080, 150]], // [milieu, longueur] en mètres
+    pts: [
+      [-390, 20, 16], [-330, 130, 20], [-200, 165, 26], [-60, 150, 32], [60, 190, 36], [200, 200, 32],
+      [330, 150, 26], [380, 40, 22], [300, -60, 24], [170, -50, 30], [80, -110, 34], [130, -210, 30],
+      [40, -280, 24], [-110, -260, 20], [-190, -170, 24], [-150, -70, 28], [-230, 10, 22], [-300, -60, 16]]
   }
 ];
+// Deux coupes de 5 courses
+var COUPES = [{ nom: 'Coupe Gelato', c: [0, 1, 2, 3, 4] }, { nom: 'Coupe Volcan', c: [5, 6, 7, 8, 9] }];
 
 // Hasard reproductible : chaque circuit garde toujours le même décor
 function hasard(graine) {
@@ -111,7 +165,38 @@ function Piste(def) {
   var B = this.devers = new Float32Array(N);
   for (i = 0; i < N; i++) B[i] = Math.max(-0.09, Math.min(0.09, K[i] * 3.2));
   lisser(B, 8, 2);
+  // Ponts : recalés sur la portion la plus droite, à 60 m près
+  var self = this; this.ponts = (def.ponts || []).map(function (b) {
+    var s, u, mieux = b[0], note = 9; for (s = b[0] - 60; s <= b[0] + 60; s += 4) { var k = 0; for (u = -b[1] / 2; u <= b[1] / 2; u += 6) k = Math.max(k, Math.abs(self.val(K, s + u))); if (k < note - 1e-5) { note = k; mieux = s; } }
+    return { s0: mieux - b[1] / 2, s1: mieux + b[1] / 2, l: b[1] };
+  });
+  this.racc = def.raccourci ? this.creerRaccourci(def.raccourci) : null;
 }
+// Raccourci secret : bretelle à part, du mètre a au mètre b, côté c (1 = droite), tirée en courbe entre deux bords de route.
+// Elle se parcourt avec des positions décalées de RACC : point(), cap() et val() les comprennent.
+var RACC = 1e6;
+Piste.prototype.creerRaccourci = function (r) {
+  var self = this, D = this.demi - 1.4, A = this.point(r.a, r.c * D, 0), B = this.point(r.b, r.c * D, 0), ca = this.cap(r.a), cb = this.cap(r.b), e = Math.hypot(B.x - A.x, B.z - A.z), f = e * (r.f || 1.1), i, n = 400, X = [], Y = [], Z = [], cum = [0];
+  for (i = 0; i <= n; i++) { var t = i / n, h0 = 2 * t * t * t - 3 * t * t + 1, h1 = t * t * t - 2 * t * t + t, h2 = -2 * t * t * t + 3 * t * t, h3 = t * t * t - t * t, y = t * t * (3 - 2 * t);
+    X.push(h0 * A.x + h1 * Math.cos(ca) * f + h2 * B.x + h3 * Math.cos(cb) * f); Z.push(h0 * A.z + h1 * Math.sin(ca) * f + h2 * B.z + h3 * Math.sin(cb) * f); Y.push(A.y + (B.y - A.y) * y); if (i) cum.push(cum[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1])); }
+  var L = cum[n], N = Math.round(L / 2) + 1, p = L / (N - 1), R = { a: r.a, b: r.b, c: r.c, L: L, N: N, pas: p, demi: 3.5, k: (r.b - r.a) / L, nom: r.nom }, k = 0, T = {}; ['x', 'y', 'z', 'angle', 'courbure', 'pente', 'devers'].forEach(function (q) { T[q] = new Float32Array(N); });
+  for (i = 0; i < N; i++) { var s = Math.min(L, i * p); while (k < n - 1 && cum[k + 1] < s) k++; var g = (s - cum[k]) / (cum[k + 1] - cum[k] || 1); T.x[i] = X[k] + (X[k + 1] - X[k]) * g; T.y[i] = Y[k] + (Y[k + 1] - Y[k]) * g; T.z[i] = Z[k] + (Z[k + 1] - Z[k]) * g; }
+  for (i = 0; i < N; i++) { var i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1), an = i === 0 ? ca : i === N - 1 ? cb : Math.atan2(T.z[i1] - T.z[i0], T.x[i1] - T.x[i0]); if (i) { while (an - T.angle[i - 1] > Math.PI) an -= 2 * Math.PI; while (an - T.angle[i - 1] < -Math.PI) an += 2 * Math.PI; } T.angle[i] = an; T.pente[i] = (T.y[i1] - T.y[i0]) / ((i1 - i0) * p); }
+  for (i = 0; i < N; i++) { i0 = Math.max(0, i - 1); i1 = Math.min(N - 1, i + 1); T.courbure[i] = (T.angle[i1] - T.angle[i0]) / ((i1 - i0) * p); }
+  T.devers[0] = this.val(this.devers, r.a); T.devers[N - 1] = this.val(this.devers, r.b); for (i = 1; i < N - 1; i++) T.devers[i] = i * p < 16 ? T.devers[0] * (1 - i * p / 16) : L - i * p < 16 ? T.devers[N - 1] * (1 - (L - i * p) / 16) : 0;
+  Object.keys(T).forEach(function (q) { R[q] = T[q]; self[q].r = T[q]; }); return R;
+};
+// Position sur le raccourci d'un point du monde, cherchée entre u0 et u1 mètres
+Piste.prototype.surRaccourci = function (x, z, u0, u1) {
+  var R = this.racc, i, m = 1e9, k = 0; for (i = Math.max(0, Math.floor(u0 / R.pas)); i <= Math.min(R.N - 1, Math.ceil(u1 / R.pas)); i++) { var q = (R.x[i] - x) * (R.x[i] - x) + (R.z[i] - z) * (R.z[i] - z); if (q < m) { m = q; k = i; } }
+  var a = R.angle[k], dx = x - R.x[k], dz = z - R.z[k]; return { u: k * R.pas + dx * Math.cos(a) + dz * Math.sin(a), d: -dx * Math.sin(a) + dz * Math.cos(a), cap: a };
+};
+// Part de pont à la position s : 0 = terre ferme, 1 = en plein vide
+Piste.prototype.surPont = function (s, bord) {
+  if (s > RACC / 2) return 0; s = ((s % this.L) + this.L) % this.L; bord = bord || 0;
+  for (var i = 0; i < this.ponts.length; i++) { var b = this.ponts[i]; if (s > b.s0 - bord && s < b.s1 + bord) return Math.min(1, Math.max(0.001, Math.min(s - b.s0, b.s1 - s) / 14)); }
+  return 0;
+};
 
 function lisser(T, r, passes) {
   var N = T.length;
@@ -130,11 +215,13 @@ Piste.prototype.idx = function (s) {
   return s / this.pas;
 };
 Piste.prototype.val = function (T, s) {
+  if (s > RACC / 2) { var R = this.racc, w = s - RACC; if (w < -1e-3) s = R.a + w; else if (w > R.L + 1e-3) s = R.b + w - R.L; else { w /= R.pas; var j = Math.max(0, Math.min(R.N - 2, Math.floor(w))); return T.r[j] + (T.r[j + 1] - T.r[j]) * (w - j); } }
   var u = this.idx(s), i = Math.floor(u), f = u - i, N = this.N;
   i %= N;
   return T[i] + (T[(i + 1) % N] - T[i]) * f;
 };
 Piste.prototype.cap = function (s) {
+  if (s > RACC / 2) { var R = this.racc, w = s - RACC; if (w >= -1e-3 && w <= R.L + 1e-3) return this.val(this.angle, s); s = w < 0 ? R.a + w : R.b + w - R.L; }
   var u = this.idx(s), i = Math.floor(u) % this.N, f = u - Math.floor(u), A = this.angle;
   var a = A[i], b = i + 1 < this.N ? A[i + 1] : A[0] + this.tour;
   return a + (b - a) * f;
@@ -152,4 +239,4 @@ Piste.prototype.vitesseMax = function (s, grip) {
   return Math.min(90, Math.sqrt(grip / Math.max(k, 0.0005)));
 };
 
-if (typeof module !== 'undefined') module.exports = { CIRCUITS: CIRCUITS, Piste: Piste, hasard: hasard, lisser: lisser };
+if (typeof module !== 'undefined') module.exports = { RACC: RACC, COUPES: COUPES, CIRCUITS: CIRCUITS, Piste: Piste, hasard: hasard, lisser: lisser };

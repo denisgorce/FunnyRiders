@@ -42,7 +42,7 @@ var NB_BLOCS = 16;
 // Mouvement : balancement, rebond sur la musique, et panneaux toujours tournés vers le pilote
 var ANIM = { uT: { value: 0 }, uP: { value: 0 } };
 function animer(mat, face) {
-  mat.onBeforeCompile = function (sh) {
+  mat.onBeforeCompile = function (sh) { ambiance(sh);
     sh.uniforms.uT = ANIM.uT; sh.uniforms.uP = ANIM.uP;
     sh.vertexShader = 'attribute vec4 danse; uniform float uT; uniform float uP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' +
       (face ? 'vec3 dr = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])); float rb = 1.0 + danse.z * uP * 0.12; float pn = danse.z * sin(uT * 2.6 + danse.w) * 0.09; transformed += dr * (danse.x * (2.0 - rb) + danse.y * pn) + vec3(0.0, danse.y * rb, 0.0);'
@@ -88,7 +88,7 @@ Lot.prototype.face = function (b, p, w, h, uv, c, c2, poids, phase) {
 // Volume quelconque, éclairé en aplats ; coul = couleur ou fonction(x, y, z) sur la forme d'origine
 Lot.prototype.volume = function (b, geo, coul, o, monde, poids, phase) {
   var m = new THREE.Matrix4().compose(new THREE.Vector3(o.x, o.y, o.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')), new THREE.Vector3().fromArray(o.e || [1, 1, 1]));
-  if (o.plat) geo = geo.toNonIndexed();
+  if (o.plat && geo.index) geo = geo.toNonIndexed();
   var P0 = geo.attributes.position.array.slice(), g = geo.clone(); g.applyMatrix4(m); var P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index ? g.index.array : null, B = this.bloc(b), base = B.n, i, n = P.length / 3, d = monde.th.soleil.dir, nuit = monde.th.nuit;
   for (i = 0; i < n; i++) {
     var l = N[i * 3] * d[0] + N[i * 3 + 1] * d[1] + N[i * 3 + 2] * d[2], v = l > 0.55 ? 1.12 : l > 0.05 ? 1 : 0.76, j = i - i % 3, c = typeof coul !== 'function' ? coul : o.plat ? coul((P0[j * 3] + P0[j * 3 + 3] + P0[j * 3 + 6]) / 3, (P0[j * 3 + 1] + P0[j * 3 + 4] + P0[j * 3 + 7]) / 3, (P0[j * 3 + 2] + P0[j * 3 + 5] + P0[j * 3 + 8]) / 3, i) : coul(P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2], i); if (nuit) v = 0.8 + l * 0.2;
@@ -117,9 +117,10 @@ Lot.prototype.finir = function (scene, ordre) {
   this.blocs = {};
 };
 
-function Monde(piste) {
+function Monde(piste, meteo) {
   this.piste = piste;
   this.th = Object.assign({ borne: piste.def.borne, cap: '#ff4f9a' }, THEMES[piste.def.theme]);
+  if (meteo) this.regler(meteo);
   this.scene = new THREE.Scene();
   this.t = 0;
   this.jetables = [];
@@ -129,7 +130,7 @@ function Monde(piste) {
 Monde.prototype.etapes = function () {
   var self = this;
   return [function () { self.terrain(); }].concat(this.textures(), [
-    function () { self.ciel(); }, function () { self.lots(); self.decor(); },
+    function () { self.ciel(); self.voiler(); self.averse(); }, function () { self.lots(); self.decor(); },
     function () { self.eclairageSol(); }, function () { self.routes(); }, function () { self.solGeneral(); }, function () { self.finition(); }
   ]);
 };
@@ -156,12 +157,15 @@ Monde.prototype.terrain = function () {
   var pas = 10, nx = Math.ceil((x1 - x0) / pas) + 1, nz = Math.ceil((z1 - z0) / pas) + 1;
   var H = new Float32Array(nx * nz), D = new Float32Array(nx * nz), th = def.theme, E = [];
   for (i = 0; i < P.N; i += 4) E.push([P.x[i], P.z[i], P.y[i], P.angle[i]]);
-  this.grille = { x0: x0, z0: z0, pas: pas, nx: nx, nz: nz, H: H, D: D };
+  this.grille = { x0: x0, z0: z0, pas: pas, nx: nx, nz: nz, H: H, D: D, R: new Float32Array(nx * nz) };
+  E.forEach(function (e, i) { e.push(P.surPont(i * 4 * P.pas) > 0); }); var fond = THEMES[th].mer ? -7 : -34;
+  var ponts = P.ponts.map(function (b) { var s = (b.s0 + b.s1) / 2, p = P.point(s, 0, 0), a = P.cap(s); return { x: p.x, z: p.z, c: Math.cos(a), s: Math.sin(a), l: b.l }; });
   for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
-    var x = x0 + i * pas, z = z0 + j * pas, w = 0, y = 0, dm = 1e9, prox = 0;
+    var x = x0 + i * pas, z = z0 + j * pas, w = 0, y = 0, dm = 1e9, prox = 0, dh = 1e9;
     for (k = 0; k < E.length; k++) {
       var dx = E[k][0] - x, dz = E[k][1] - z, d2 = dx * dx + dz * dz;
       if (d2 < dm) { dm = d2; prox = k; }
+      if (d2 < dh && !E[k][4]) dh = d2;
       var q = 1 / (d2 * d2 + 200); w += q; y += E[k][2] * q;
     }
     y /= w; var d = Math.sqrt(dm); D[j * nx + i] = d;
@@ -174,7 +178,15 @@ Monde.prototype.terrain = function () {
     } else if (th === 'foret') h = y + loin * ((n1 - 0.4) * 46 + (n2 - 0.5) * 8);
     else if (th === 'canyon') { var me = borner((n1 - 0.47) * 9, 0, 1); h = y + loin * (n2 - 0.5) * 7 + borner((d - 34) / 14, 0, 1) * me * (34 + n2 * 26); }
     else if (th === 'neige') h = y + loin * ((n1 - 0.36) * 110 + (n2 - 0.5) * 18) + borner((d - 60) / 150, 0, 1) * 60;
+    else if (RELIEF[th]) { kp = E[prox]; h = RELIEF[th]({ x: x, z: z, y: y, d: d, loin: loin, n1: n1, n2: n2, bruit: bruit, cote: (x - kp[0]) * -Math.sin(kp[3]) + (z - kp[1]) * Math.cos(kp[3]) }); }
     else h = y - 0.02 * borner(d / 50, 0, 1);
+    var rv = 0; for (k = 0; k < ponts.length; k++) { // ravin sous chaque pont, qui s'arrête avant les autres portions de route
+      var bp = ponts[k], u = (x - bp.x) * bp.c + (z - bp.z) * bp.s, v = -(x - bp.x) * bp.s + (z - bp.z) * bp.c; u += (bruit.fbm(v / 40 + 20, k * 7 + 3, 2, 0) - 0.5) * 30 * borner(Math.abs(v) / 40 - 0.4, 0, 1);
+      rv = Math.max(rv, borner((bp.l / 2 + 6 - Math.abs(u)) / 12, 0, 1) * borner((190 - Math.abs(v)) / 50, 0, 1) * borner((Math.sqrt(dh) - 7) / 13, 0, 1));
+    }
+    if (rv) { rv = rv * rv * (3 - 2 * rv); this.grille.R[j * nx + i] = rv; h += Math.min(0, fond - h) * rv; }
+    var rr = P.racc; if (rr) { // terrain aplani le long du raccourci
+      var mr = 1e9, kr = 0; for (k = 0; k < rr.N; k += 2) { dx = rr.x[k] - x; dz = rr.z[k] - z; d2 = dx * dx + dz * dz; if (d2 < mr) { mr = d2; kr = k; } } mr = Math.sqrt(mr); if (mr < 26) { var tr = borner((mr - 9) / 15, 0, 1); tr *= tr * (3 - 2 * tr); h = rr.y[kr] + (h - rr.y[kr]) * tr - 1.4 * borner((13 - mr) / 5, 0, 1) * borner((d - P.demi - 8) / 5, 0, 1); this.grille.R[j * nx + i] *= tr; } }
     H[j * nx + i] = h - 1.6 * borner((P.demi + 8 - d) / 5, 0, 1);
   }
 };
@@ -188,7 +200,7 @@ Monde.prototype.hauteur = function (x, z) {
 Monde.prototype.degage = function (x, z, mini) {
   var P = this.piste; mini *= mini;
   for (var i = 0; i < P.N; i += 3) { var a = P.x[i] - x, b = P.z[i] - z; if (a * a + b * b < mini) return false; }
-  return true;
+  return this.pretRacc(x, z) > 12;
 };
 Monde.prototype.poser = function (s, d) {
   var P = this.piste, p = P.point(s, d, 0), a = Math.abs(d) - P.demi;
@@ -203,7 +215,7 @@ Monde.prototype.textures = function () {
   var t = this.th, g = this.piste.def.graine, self = this, F = { route: 'route', sol: 'sol', cote: 'basCote', roche: 'roche', arbres: 'arbres', planche: 'planche', halo: 'halo' };
   this.tex = {};
   if (t.nuit) F.facades = 'facades';
-  if (this.piste.def.theme === 'corniche') F.mer = 'mer';
+  if (this.piste.def.theme === 'corniche') F.mer = 'mer'; else if (t.mer) F.mer = t.mer.tex || 'mer';
   return Object.keys(F).map(function (k) { return function () { self.tex[k] = self.garder(k === 'facades' || k === 'mer' ? TEX[F[k]](g) : k === 'planche' ? TEX.planche(t, g, IMAGES) : TEX[F[k]](t, g)); }; });
 };
 
@@ -230,7 +242,7 @@ Monde.prototype.lots = function () {
     geants: new Lot(animer(mat({ map: stickers(), side: THREE.DoubleSide, alphaTest: 0.5 }), true)),
     vol: new Lot(mat({ side: THREE.DoubleSide })), danse: new Lot(animer(mat({ side: THREE.DoubleSide }), false)),
     decal: new Lot(mat({ map: T.planche, transparent: true, alphaTest: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide })),
-    sol: new Lot(mat({ map: T.sol, side: THREE.DoubleSide })),
+    grand: new Lot(mat({ side: THREE.DoubleSide })), sol: new Lot(mat({ map: T.sol, side: THREE.DoubleSide })),
     lueur: new Lot(mat({ map: T.halo, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }))
   };
   if (T.facades) this.L.facades = new Lot(mat({ map: T.facades, side: THREE.DoubleSide }));
@@ -239,7 +251,7 @@ Monde.prototype.lots = function () {
   this.lampes = [];  // {s, d, r, c} flaques de lumière
   this.murs = [{}, {}]; // tronçons bordés d'une paroi, à gauche et à droite
 };
-Monde.prototype.blocDe = function (s) { var L = this.piste.L; return Math.floor((((s % L) + L) % L) / L * NB_BLOCS) % NB_BLOCS; };
+Monde.prototype.blocDe = function (s) { var L = this.piste.L, R = this.piste.racc; if (s > RACC / 2) s = R.a + (s - RACC) * R.k; return Math.floor((((s % L) + L) % L) / L * NB_BLOCS) % NB_BLOCS; };
 
 Monde.prototype.arbre = function (s, d, h, variante, l, buisson) {
   var p = this.poser(s, d), b = this.blocDe(s), th = this.th, r = this.r, w = h * (l || 0.27), uv = [variante / 4 + 0.002, 0.004, (variante + 1) / 4 - 0.002, buisson ? 0.36 : 0.996], k;
@@ -289,7 +301,8 @@ Monde.prototype.ruban = function (lot, s0, s1, profil, metreU, uvY, coul) {
 Monde.prototype.decor = function () {
   var P = this.piste, th = P.def.theme, self = this, r = this.r = hasard(P.def.graine * 7 + 3), L = P.L, dm = P.demi, s, i, k, cote;
   function K(s) { return P.val(P.courbure, s); }
-  function libre(s, d, m) { var p = P.point(s, d, 0); return self.degage(p.x, p.z, m); }
+  var an = { piste: P }; ['placerBonus', 'placerRampes', 'placerBoss'].forEach(function (f) { Course.prototype[f].call(an); }); var antres = an.boss.zones.map(function (z) { return P.point(z.s, z.c * (dm + 9), 0); });
+  function libre(s, d, m) { if (P.surPont(s, 9)) return false; var p = P.point(s, d, 0); if (antres.some(function (a) { return Math.hypot(a.x - p.x, a.z - p.z) < 15; })) return false; return self.degage(p.x, p.z, m); }
 
   // Portique de départ
   var pa = P.point(0, 0, 0), cap = P.cap(0), dx = -Math.sin(cap), dz = Math.cos(cap), W = dm + 2.4, uvG = TEX.uvPlanche(0, 256, 1024, 128), noir = TEX.uvPlanche(166, 902, 20, 20), b0 = this.blocDe(2);
@@ -312,8 +325,8 @@ Monde.prototype.decor = function () {
   // Virages : panneaux à chevrons et protection à l'extérieur
   var uvV = TEX.uvPlanche(512, 128, 512, 64), uvM = TEX.uvPlanche(512, 64, 512, 64), uvS = TEX.uvPlanche(512, 0, 512, 64);
   for (s = 0; s < L; s += 8) {
-    var kc = K(s + 4), ext = kc > 0 ? -1 : 1, fort = Math.abs(kc) > 0.011;
-    if (fort) {
+    var kc = K(s + 4), ext = kc > 0 ? -1 : 1, fort = Math.abs(kc) > 0.011 && !P.surPont(s + 4, 5);
+    if (fort && !P.bretelle(s + 4, ext)) {
       if (th !== 'neige') [-1, 1].forEach(function (c) { // vibreurs
         self.ruban(self.L.objets, s, s + 8, function (q) { return [P.point(q, c * (dm - 0.12), 0.03), P.point(q, c * (dm + 0.55), 0.1), P.point(q, c * (dm + 1.05), 0.03)]; }, [8, uvV[0], uvV[2] - uvV[0]], [uvV[1], uvV[3]]);
       });
@@ -321,7 +334,7 @@ Monde.prototype.decor = function () {
       self.ruban(self.L.objets, s, s + 8, function (q) { return [P.point(q, ext * (dm + 3.1), hb[0]), P.point(q, ext * (dm + 3.1), hb[1])].map(function (p) { p.versRoute = true; return p; }); }, [8, prot[0], prot[2] - prot[0]], [prot[1], prot[3]]);
       if (hb[0] > 0) { var pp = P.point(s, ext * (dm + 3.25), 0); self.poteau(self.blocDe(s), pp.x, pp.y - 0.4, pp.z, 0.07, 1.2, 0); }
     }
-    if (Math.abs(kc) > 0.0145 && Math.round(s / 8) % 2 === 0) this.panneau(s, ext * (dm + 4.4), 0.95, 1.7, 1.7, TEX.uvPlanche(kc > 0 ? 0 : 256, 0, 256, 256), 0, true);
+    if (Math.abs(kc) > 0.0145 && !P.surPont(s, 4) && Math.round(s / 8) % 2 === 0) this.panneau(s, ext * (dm + 4.4), 0.95, 1.7, 1.7, TEX.uvPlanche(kc > 0 ? 0 : 256, 0, 256, 256), 0, true);
   }
   if (th === 'corniche') for (s = 0; s < L; s += 8) { // glissière continue côté mer
     var pm = P.point(s, dm + 40, 0);
@@ -334,10 +347,14 @@ Monde.prototype.decor = function () {
   // Bornes kilométriques et publicités
   for (s = 90, i = 0; s < L - 40; s += 150, i++) {
     cote = i % 2 ? 1 : -1; var ps = P.point(s, cote * (dm + 2.6), 0), cs = P.cap(s), uvB = TEX.uvPlanche(0, 896, 96, 128), f = this.couleurFace(-Math.cos(cs), 0.3, -Math.sin(cs));
-    if (Math.abs(K(s)) < 0.01) this.L.objets.boite(this.blocDe(s), { x: ps.x - Math.sin(cs) * -0.35 - Math.cos(cs) * 0.15, y: ps.y - 0.1, z: ps.z + Math.cos(cs) * -0.35 - Math.sin(cs) * 0.15 }, { x: -Math.sin(cs) * 0.7, y: 0, z: Math.cos(cs) * 0.7 }, { x: 0, y: 1.05, z: 0 }, { x: Math.cos(cs) * 0.3, y: 0, z: Math.sin(cs) * 0.3 }, [[uvB[0], uvB[1], uvB[2], uvB[3]], TEX.uvPlanche(230, 902, 20, 20), TEX.uvPlanche(6, 902, 16, 12)], [f, f, f, f, f]);
+    if (Math.abs(K(s)) < 0.01 && !P.surPont(s, 3) && !P.bretelle(s, cote)) this.L.objets.boite(this.blocDe(s), { x: ps.x - Math.sin(cs) * -0.35 - Math.cos(cs) * 0.15, y: ps.y - 0.1, z: ps.z + Math.cos(cs) * -0.35 - Math.sin(cs) * 0.15 }, { x: -Math.sin(cs) * 0.7, y: 0, z: Math.cos(cs) * 0.7 }, { x: 0, y: 1.05, z: 0 }, { x: Math.cos(cs) * 0.3, y: 0, z: Math.sin(cs) * 0.3 }, [[uvB[0], uvB[1], uvB[2], uvB[3]], TEX.uvPlanche(230, 902, 20, 20), TEX.uvPlanche(6, 902, 16, 12)], [f, f, f, f, f]);
     if (th !== 'nuit' && Math.abs(K(s + 70)) < 0.009 && libre(s + 70, -cote * (dm + 9), dm + 6) && this.poser(s + 70, -cote * (dm + 8.5)).y > P.val(P.y, s + 70) - 1) this.panneau(s + 70, -cote * (dm + 8.5), 2, 8.6, 3.23, TEX.uvPlanche((i + P.def.graine) % 9 % 3 * 341, 512 + Math.floor((i + P.def.graine) % 9 / 3) * 128, 341, 128), 0.2 * cote, true, 1);
   }
 
+  if (th === 'falaises') for (s = 0; s < L; s += 8) { // parapet continu au bord de l'à-pic
+    if (!P.surPont(s + 4, 5) && !(K(s + 4) > 0.011)) this.ruban(this.L.objets, s, s + 8, function (q) { return [P.point(q, -dm - 3.1, -0.3), P.point(q, -dm - 3.1, 0.95)].map(function (p) { p.versRoute = true; return p; }); }, [8, uvM[0], uvM[2] - uvM[0]], [uvM[1], uvM[3]]);
+  }
+  if (P.ponts.length) this.ponts(); this.raccourci();
   if (th === 'nuit') this.ville(libre, K); else this.nature(libre, K);
   this.fete(libre, K);
 };
@@ -345,7 +362,7 @@ Monde.prototype.decor = function () {
 Monde.prototype.nature = function (libre, K) {
   var P = this.piste, th = P.def.theme, self = this, r = this.r, L = P.L, dm = P.demi, s, k, br = TEX.Bruit(P.def.graine + 5);
   // Parois rocheuses
-  var seuil = { corniche: 0.52, foret: 0.67, canyon: 0.44, neige: 0.47 }[th], hMax = { corniche: 13, foret: 6, canyon: 24, neige: 17 }[th];
+  var tb = this.th, seuil = tb.paroi ? tb.paroi[0] : { corniche: 0.52, foret: 0.67, canyon: 0.44, neige: 0.47 }[th], hMax = tb.paroi ? tb.paroi[1] : { corniche: 13, foret: 6, canyon: 24, neige: 17 }[th];
   [-1, 1].forEach(function (c) {
     var debut = -1;
     for (var s = 0; s <= L; s += 12) {
@@ -371,7 +388,8 @@ Monde.prototype.nature = function (libre, K) {
   function mur(s, c) { return self.murs[c > 0 ? 1 : 0][Math.floor((((s % L) + L) % L) / 6)]; }
 
   // Végétation, plus dense en forêt
-  var dens = { corniche: 5.5, foret: 2.6, canyon: 7, neige: 3.6 }[th];
+  var dens = tb.dens || { corniche: 5.5, foret: 2.6, canyon: 7, neige: 3.6 }[th], sommeF = 0; if (tb.flore) tb.flore.forEach(function (f) { sommeF += f[3]; });
+  function flore() { var q = r() * sommeF, i = 0; while (i < tb.flore.length - 1 && (q -= tb.flore[i][3]) > 0) i++; return tb.flore[i]; }
   for (s = 0; s < L; s += dens) for (k = -1; k <= 1; k += 2) {
     var d = dm + 6.5 + Math.pow(r(), 1.5) * (th === 'foret' ? 40 : 62), S = s + r() * dens;
     if (S < 90 && d < dm + 14) d += 12;
@@ -379,18 +397,20 @@ Monde.prototype.nature = function (libre, K) {
     if (!libre(S, k * d, dm + 5.5)) continue;
     var p = P.point(S, k * d, 0); if (th === 'corniche' && this.hauteur(p.x, p.z) < 5) continue;
     var v = Math.floor(r() * 4), h = 8;
-    if (th === 'foret') { v = [0, 1, 2, 0, 1, 2, 2, 3][Math.floor(r() * 8)]; h = v === 3 ? 4 + r() * 5 : 10 + r() * 8; }
+    if (tb.flore) { if (this.hauteur(p.x, p.z) < (tb.mer ? 1.5 : P.val(P.y, S) - 16)) continue; var f = flore(); v = f[0]; h = f[1] + r() * (f[2] - f[1]); }
+    else if (th === 'foret') { v = [0, 1, 2, 0, 1, 2, 2, 3][Math.floor(r() * 8)]; h = v === 3 ? 4 + r() * 5 : 10 + r() * 8; }
     else if (th === 'neige') { v = [0, 1, 0, 1, 0, 1, 0, 2, 3][Math.floor(r() * 9)]; h = v > 1 ? 4.2 + r() * 1.6 : 9 + r() * 10; }
     else if (th === 'corniche') { v = [0, 0, 0, 1, 1, 1, 2, 3, 3][Math.floor(r() * 9)]; h = [11, 10, 6.5, 4.6][v] * (0.85 + r() * 0.4); }
     else { v = [0, 1, 1, 2, 2, 3][Math.floor(r() * 6)]; h = [8, 2.4, 6, 2.6][v] * (0.8 + r() * 0.5); }
     var bu = th === 'canyon' && v % 2 === 1; this.arbre(S, k * d, h, v, bu ? 0.7 : 0.27, bu);
   }
+  if (tb.lisiere) for (s = 0; s < L; s += 8) for (k = -1; k <= 1; k += 2) { D = dm + 44 + r() * 24; if (libre(s, k * D, dm + 14)) this.arbre(s, k * D, 14 + r() * 9, Math.floor(r() * 2), 0.33); }
   if (th === 'foret' || th === 'neige') for (s = 0; s < L; s += 9) for (k = -1; k <= 1; k += 2) { // lisière dense en arrière-plan
     var D = dm + 46 + r() * 22; if (libre(s, k * D, dm + 14)) this.arbre(s, k * D, (th === 'foret' ? 15 : 14) + r() * 8, Math.floor(r() * (th === 'foret' ? 3 : 2)), 0.33);
   }
   // Murets de neige
   if (th === 'neige') [-1, 1].forEach(function (c) {
-    for (var s = 0; s < L; s += 40) self.ruban(self.L.sol, s, Math.min(L, s + 40), function (q) {
+    for (var s = 0; s < L; s += 10) if (!P.bretelle(s + 5, c, 5)) self.ruban(self.L.sol, s, Math.min(L, s + 10), function (q) {
       var h = 0.55 + br.fbm(q / 6, c * 9 + 50, 2, 0) * 0.75;
       return [P.point(q, c * (dm + 1.35), -0.1), P.point(q, c * (dm + 1.7), h * 0.8), P.point(q, c * (dm + 2.3), h), P.point(q, c * (dm + 3.6), h * 0.4 - 0.1)];
     }, [9], [0, 0.3], null);
@@ -444,7 +464,7 @@ Monde.prototype.fete = function (libre, K) {
   tmp.bonus.forEach(function (b) { [30, 24].forEach(function (av) { var s = b.s - av; self.L.decal.quad(self.blocDe(s), P.point(s, b.d - 1, 0.05), P.point(s, b.d + 1, 0.05), P.point(s + 4, b.d + 1, 0.05), P.point(s + 4, b.d - 1, 0.05), uvF, [1, 1, 1]); }); });
 
   // Montgolfières
-  if (th !== 'nuit') for (i = 0; i < 7; i++) {
+  if (th !== 'nuit' && !this.th.sansBallons) for (i = 0; i < 7; i++) {
     s = (i + 0.5) / 7 * L; k = i % 2 ? 1 : -1; var pm = P.point(s, k * (70 + r() * 90), 0), y = P.val(P.y, s) + 38 + r() * 26, R = 8 + r() * 4, c1 = POP[i % 6], c2 = i % 3 ? BLANC : POP[(i + 2) % 6], ph = r() * 6; b = this.blocDe(s);
     D.volume(b, sph(R, 20, 12), function (x, yy, z) { return Math.floor((Math.atan2(z, x) + 3.1416) / 6.2832 * 10) % 2 ? c1 : c2; }, { x: pm.x, y: y, z: pm.z, e: [1, 1.12, 1], plat: 1, rigide: 1 }, this, 1.4, ph);
     D.volume(b, new THREE.ConeGeometry(R * 0.72, R * 0.9, 20, 1, true), c1, { x: pm.x, y: y - R * 1.06, z: pm.z, rx: Math.PI, rigide: 1 }, this, 1.4, ph); D.volume(b, new THREE.BoxGeometry(2.4, 1.8, 2.4), C('#a5561f'), { x: pm.x, y: y - R * 1.75, z: pm.z, rigide: 1 }, this, 1.4, ph);
@@ -452,7 +472,8 @@ Monde.prototype.fete = function (libre, K) {
 
   // Accessoires propres à chaque circuit
   function semer(pas, dist, f, mer) { for (var s = 110 + r() * pas, i = 0; s < L - 40; s += pas * (0.7 + r() * 0.6), i++) for (var k = -1; k <= 1; k += 2) { var d = dist[0] + r() * (dist[1] - dist[0]); if (mer ? k < 0 : self.murs[k > 0 ? 1 : 0][Math.floor(s / 6)] || r() < 0.45) continue; if (!libre(s, k * d, dm + 4.5)) continue; var p = self.poser(s, k * d); if (mer ? p.y > -1 : p.y < P.val(P.y, s) - 2.5) continue; f(p, self.blocDe(s), i, P.cap(s), k); } }
-  if (th === 'corniche') {
+  if (FETES[th]) FETES[th]({ m: this, P: P, V: V, D: D, C: C, POP: POP, BLANC: BLANC, ENCRE: ENCRE, sph: sph, semer: semer, r: r, libre: libre, L: L, dm: dm, K: K });
+  else if (th === 'corniche') {
     semer(34, [dm + 34, dm + 120], function (p, b, i, cap) {
       var ph = r() * 6, z = { x: p.x, y: 0.9, z: p.z };
       if (i % 3 === 2) { // canard géant
@@ -511,7 +532,7 @@ Monde.prototype.ville = function (libre, K) {
   });
   // Lampadaires alternés
   for (s = 6, i = 0; s < L; s += 27, i++) {
-    k = i % 2 ? 1 : -1; var p = P.point(s, k * (dm + 2.6), 0), t = P.point(s, k * (dm - 1.2), 0), b = this.blocDe(s), uv = TEX.uvPlanche(166, 902, 20, 20), g = [0.5, 0.5, 0.6];
+    k = i % 2 ? 1 : -1; if (P.bretelle(s, k)) k = -k; var p = P.point(s, k * (dm + 2.6), 0), t = P.point(s, k * (dm - 1.2), 0), b = this.blocDe(s), uv = TEX.uvPlanche(166, 902, 20, 20), g = [0.5, 0.5, 0.6];
     this.poteau(b, p.x, p.y - 0.3, p.z, 0.09, 8.3, 1);
     this.L.objets.quad(b, { x: p.x, y: p.y + 7.9, z: p.z }, { x: t.x, y: p.y + 8.2, z: t.z }, { x: t.x, y: p.y + 8.35, z: t.z }, { x: p.x, y: p.y + 8.1, z: p.z }, uv, g);
     for (var q = 0; q < 2; q++) { var a = q * 1.57 + P.cap(s) + 0.78, w = 1.5, cx = Math.cos(a) * w, cz = Math.sin(a) * w; this.L.lueur.quad(b, { x: t.x - cx, y: p.y + 6.7, z: t.z - cz }, { x: t.x + cx, y: p.y + 6.7, z: t.z + cz }, { x: t.x + cx, y: p.y + 9.7, z: t.z + cz }, { x: t.x - cx, y: p.y + 9.7, z: t.z - cz }, [0, 0, 1, 1], [[1, 0.45, 0.8], [0.45, 0.9, 1], [1, 0.8, 0.45]][i % 3]); }
@@ -554,10 +575,10 @@ Monde.prototype.routes = function () {
   function mat(o) { return self.garder(new THREE.MeshBasicMaterial(Object.assign({ vertexColors: true, lightMap: self.lum, lightMapIntensity: fact }, o))); }
   var route = new Lot(mat({ map: T.route }), true), sol = new Lot(mat({ map: T.sol }), true), cote = new Lot(mat({ map: T.cote, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), true);
   var br = TEX.Bruit(P.def.graine + 77), profR = [-1, -0.5, 0, 0.5, 1], jour = th.nuit ? [1, 1, 1] : null;
-  function bande(lot, ds, f) {
+  function bande(lot, ds, f, terre) {
     var prev = null, pb = -1;
     for (i = 0; i <= N; i++) {
-      var s = i * P.pas, b = Math.min(NB_BLOCS - 1, Math.floor(Math.min(i, N - 1) / N * NB_BLOCS)), cur = [];
+      var s = i * P.pas, b = Math.min(NB_BLOCS - 1, Math.floor(Math.min(i, N - 1) / N * NB_BLOCS)), cur = []; if (terre && P.surPont(s)) { prev = null; continue; }
       if (prev && b !== pb) { prev = []; for (j = 0; j < ds.length; j++) prev.push(f(lot, pb = b, (i - 1) * P.pas, ds[j], j)); }
       for (j = 0; j < ds.length; j++) cur.push(f(lot, b, s, ds[j], j));
       if (prev) for (j = 0; j < ds.length - 1; j++) lot.bloc(b).i.push(prev[j], cur[j + 1], cur[j], prev[j], prev[j + 1], cur[j + 1]);
@@ -571,11 +592,11 @@ Monde.prototype.routes = function () {
   [-1, 1].forEach(function (k) {
     var off = [0, 2, 4.5, 7.5, 11]; if (k < 0) off = off.slice().reverse();
     bande(sol, off, function (lot, b, s, e) {
-      var d = k * (dm + e), p = self.poser(s, d); if (e === 0) p = P.point(s, d - k * 0.05, 0); else if (e === 11) p.y = self.hauteur(p.x, p.z) - 0.12;
+      var d = k * (dm + e), p = self.poser(s, d); if (e === 0) p = P.point(s, d - k * 0.05, 0); else if (e === 11) p.y = self.hauteur(p.x, p.z) - 0.12; if (e && P.bretelle(s, k, 8)) { var pr = self.pretRacc(p.x, p.z); if (pr < 8) p.y = Math.min(p.y, self.yRacc - 0.1 + borner((pr - 4.5) / 3.5, 0, 1) * 0.3); }
       var v = 0.84 + br.fbm(p.x / 26 + 90, p.z / 26 + 90, 3, 0) * 0.34, c = jour || self.couleurFace(0, 1, 0); return lot.som(b, p, p.x / 9, p.z / 9, [c[0] * v, c[1] * v, c[2] * v], s / L, (d + D) / (2 * D));
-    });
+    }, true);
     var bord = k > 0 ? [-0.25, 1.9] : [1.9, -0.25];
-    bande(cote, bord, function (lot, b, s, e) { var c = jour || self.couleurFace(0, 1, 0); return lot.som(b, P.point(s, k * (dm + e), 0.045), e < 0 ? 0 : 1, s / 8, c, s / L, (k * (dm + e) + D) / (2 * D)); });
+    bande(cote, bord, function (lot, b, s, e) { var c = jour || self.couleurFace(0, 1, 0); return lot.som(b, P.point(s, k * (dm + e), 0.045), e < 0 ? 0 : 1, s / 8, c, s / L, (k * (dm + e) + D) / (2 * D)); }, true);
   });
   sol.finir(this.scene, 0); route.finir(this.scene, 1); cote.finir(this.scene, 2);
   // Ligne de départ en damier
@@ -585,30 +606,38 @@ Monde.prototype.routes = function () {
 
 Monde.prototype.solGeneral = function () {
   var G = this.grille, H = G.H, nx = G.nx, nz = G.nz, i, j, self = this, th = this.th, br = TEX.Bruit(this.piste.def.graine + 77), roc = TEX.hex(th.roche[1]), solM = TEX.hex(th.sol.tons[0]);
-  var B = 4, mat = this.garder(new THREE.MeshBasicMaterial({ map: this.tex.sol, vertexColors: true }));
+  var B = 4, mat = this.garder(new THREE.MeshBasicMaterial({ map: this.tex.sol, vertexColors: true })), abrupt = th.paroi ? new Lot(this.L.roche.mat) : null;
+  function raide(k, a, b, c) { return abrupt && Math.max(Math.abs(H[a] - H[b]), Math.abs(H[a] - H[c]), Math.abs(H[b] - H[c])) > (G.R[a] + G.R[b] + G.R[c] ? 5 : 8) && Math.min(G.D[a], G.D[b], G.D[c]) > (G.R[a] + G.R[b] + G.R[c] ? 0 : 14); }
   for (var bj = 0; bj < B; bj++) for (var bi = 0; bi < B; bi++) {
     var i0 = Math.floor(bi * (nx - 1) / B), i1 = Math.floor((bi + 1) * (nx - 1) / B), j0 = Math.floor(bj * (nz - 1) / B), j1 = Math.floor((bj + 1) * (nz - 1) / B), w = i1 - i0 + 1, p = [], u = [], c = [], ix = [];
     for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
       var k = j * nx + i, x = G.x0 + i * G.pas, z = G.z0 + j * G.pas, hx = H[k + (i < nx - 1 ? 1 : 0)] - H[k - (i ? 1 : 0)], hz = H[k + (j < nz - 1 ? nx : 0)] - H[k - (j ? nx : 0)], n = Math.hypot(hx, 2 * G.pas, hz);
-      if (G.D[k] < 26) { hx *= 0.2; hz *= 0.2; n = Math.hypot(hx, 2 * G.pas, hz); }
+      var rv = G.R[k]; if (G.D[k] < 26 && rv < 0.01) { hx *= 0.2; hz *= 0.2; n = Math.hypot(hx, 2 * G.pas, hz); }
       var v = 0.84 + br.fbm(x / 26 + 90, z / 26 + 90, 3, 0) * 0.34, l = th.nuit ? [0.62, 0.5, 0.92] : this.couleurFace(-hx / n, 2 * G.pas / n, -hz / n), pente = borner((Math.hypot(hx, hz) / (2 * G.pas) - 0.55) * 1.8, 0, 1);
       p.push(x, H[k], z); u.push(x / 9, z / 9);
-      for (var q = 0; q < 3; q++) c.push(l[q] * v * (1 + (roc[q] / Math.max(30, solM[q]) - 1) * pente * 0.85));
-      if (i < i1 && j < j1) { var a = (j - j0) * w + i - i0; ix.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
+      var tc = th.teinteSol && th.teinteSol(x, z, H[k], v); for (var q = 0; q < 3; q++) c.push(tc ? tc[q] * v * 255 / Math.max(30, solM[q]) : l[q] * v * (1 + (roc[q] / Math.max(30, solM[q]) - 1) * pente * 0.85));
+      if (i < i1 && j < j1) { var a = (j - j0) * w + i - i0; [[a, a + w, a + 1, k, k + nx, k + 1], [a + 1, a + w, a + w + 1, k + 1, k + nx, k + nx + 1]].forEach(function (t) { // les pentes raides passent en roche
+        if (!raide(0, t[3], t[4], t[5]) || (th.teinteSol && !G.R[t[3]] && th.teinteSol(x, z, H[k], v))) { ix.push(t[0], t[1], t[2]); return; }
+        var A = [0, 1, 2].map(function (q) { var n = t[3 + q]; return { x: G.x0 + (n % nx) * G.pas, y: H[n], z: G.z0 + Math.floor(n / nx) * G.pas }; }), ux = A[1].x - A[0].x, uy = A[1].y - A[0].y, uz = A[1].z - A[0].z, vx = A[2].x - A[0].x, vy = A[2].y - A[0].y, vz = A[2].z - A[0].z, X = uy * vz - uz * vy, Y = uz * vx - ux * vz, Z = ux * vy - uy * vx, N = Math.hypot(X, Y, Z) || 1, cf = self.couleurFace(X / N, Math.abs(Y / N) * 0.6 + 0.4, Z / N).map(function (v) { return v * 1.2; }), bb = (bi >> 1) + (bj >> 1) * 2, o = abrupt.bloc(bb);
+        A.forEach(function (p) { o.i.push(abrupt.som(bb, p, (p.x * 0.8 + p.z * 0.6) / 26, p.y / 19 + (p.x - p.z) / 300, cf)); });
+      }); }
     }
     var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeBoundingSphere();
     var m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; this.scene.add(m);
   }
+  if (abrupt) abrupt.finir(this.scene, 0);
   if (this.tex.mer) {
     var gm = new THREE.PlaneGeometry(3200, 3200, 1, 1); gm.rotateX(-Math.PI / 2); var uvm = gm.attributes.uv; for (i = 0; i < 4; i++) uvm.setXY(i, uvm.getX(i) * 110, uvm.getY(i) * 110);
-    this.mer = new THREE.Mesh(gm, this.garder(new THREE.MeshBasicMaterial({ map: this.tex.mer }))); this.mer.position.y = 0; this.scene.add(this.mer);
+    this.mer = new THREE.Mesh(gm, this.garder(new THREE.MeshBasicMaterial({ map: this.tex.mer, color: (th.mer && th.mer.teinte) || '#ffffff' }))); this.mer.position.y = 0; this.scene.add(this.mer);
   }
 };
 
 Monde.prototype.finition = function () {
-  for (var k in this.L) this.L[k].finir(this.scene, k === 'lueur' ? 6 : k === 'decal' ? 3 : 1);
+  var self = this;
+  this.loins = []; for (var k in this.L) { var av = this.scene.children.length; this.L[k].finir(this.scene, k === 'lueur' ? 6 : k === 'decal' ? 3 : 1); if (k !== 'roche' && k !== 'sol' && k !== 'grand') this.scene.children.slice(av).forEach(function (m) { self.loins.push([m, m.geometry.boundingSphere.center, m.geometry.boundingSphere.radius]); }); }
+  (this.petits || []).forEach(function (o) { self.loins.push([o, o.position, 20]); });
   // Bonus : éclat de bande dessinée suspendu, à hauteur de roue levée
-  var self = this, th = this.th, se = new THREE.Shape(), k2, bdM = this.garder(TEX.matcap('bd', th));
+  var th = this.th, se = new THREE.Shape(), k2, bdM = this.garder(TEX.matcap('bd', th));
   for (k2 = 0; k2 < 24; k2++) { var ae = k2 * Math.PI / 12, re = k2 % 2 ? 0.56 : 0.86; se[k2 ? 'lineTo' : 'moveTo'](Math.cos(ae) * re, Math.sin(ae) * re); }
   var geoA = this.garder(new THREE.ExtrudeGeometry(se, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }).translate(0, 0, -0.1)), geoN = this.garder(new THREE.ExtrudeGeometry(se, { depth: 0.24, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.13, bevelSegments: 1 }).translate(0, 0, -0.12));
   var matA = this.garder(new THREE.MeshMatcapMaterial({ matcap: bdM, color: '#ffcf2e' })), matN = this.garder(new THREE.MeshBasicMaterial({ color: '#2a1233', side: THREE.BackSide }));
@@ -624,24 +653,37 @@ Monde.prototype.finition = function () {
   for (i = 0; i < 16; i++) { x.beginPath(); x.ellipse(64 + (r() - 0.5) * 56, 64 + (r() - 0.5) * 56, 12 + r() * 18, 10 + r() * 16, r() * 3, 0, 7); x.fill(); }
   x.globalCompositeOperation = 'source-atop'; var gr = x.createLinearGradient(20, 20, 108, 108); gr.addColorStop(0.2, 'rgba(90,60,160,0.0)'); gr.addColorStop(0.4, 'rgba(110,70,190,0.55)'); gr.addColorStop(0.52, 'rgba(60,170,170,0.5)'); gr.addColorStop(0.64, 'rgba(200,160,70,0.45)'); gr.addColorStop(0.8, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
   var matF = this.garder(new THREE.MeshBasicMaterial({ map: this.garder(TEX.texture(c)), transparent: true, depthWrite: false })), geoF = this.garder(new THREE.PlaneGeometry(2.7, 3)); geoF.rotateX(-Math.PI / 2);
-  this.creerFlaque = function () { var m = new THREE.Mesh(geoF, matF); m.renderOrder = 4; self.scene.add(m); return m; };
+  var geoP = null; this.creerFlaque = function () { if (!geoP) { geoP = OBSTACLES.banane(); self.garder(geoP.corps); self.garder(geoP.encre); } var g = new THREE.Group(), m = new THREE.Mesh(geoF, matF), b = new THREE.Group(); m.renderOrder = 4; b.add(new THREE.Mesh(geoP.corps, matV), new THREE.Mesh(geoP.encre, matN)); g.add(m, b); self.scene.add(g); return g; };
   // Obstacles et rampes, dans les couleurs du circuit
-  var matV = this.garder(new THREE.MeshMatcapMaterial({ matcap: bdM, vertexColors: true })), modeles = [0, 1].map(function (k) { var f = OBSTACLES.forme(self.piste.def.theme, k); self.garder(f.corps); self.garder(f.encre); return f; }), rp = OBSTACLES.rampe(th), matR = this.garder(new THREE.MeshBasicMaterial({ map: this.garder(OBSTACLES.chevrons(th)), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  var matV = this.garder(new THREE.MeshMatcapMaterial({ matcap: bdM, vertexColors: true })), modeles = OBSTACLES.liste(this.piste.def.theme).map(function (f, k) { var f = OBSTACLES.forme(self.piste.def.theme, k); self.garder(f.corps); self.garder(f.encre); return f; }), rp = OBSTACLES.rampe(th), matR = this.garder(new THREE.MeshBasicMaterial({ map: this.garder(OBSTACLES.chevrons(th)), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   this.garder(rp.corps); this.garder(rp.encre); this.garder(rp.dessus);
   function orienter(g, s, d) { var p = self.piste.point(s, d, 0); g.position.set(p.x, p.y, p.z); g.rotation.order = 'YXZ'; g.rotation.set(Math.atan(self.piste.val(self.piste.pente, s)), -self.piste.cap(s) - Math.PI / 2, -self.piste.val(self.piste.devers, s)); self.scene.add(g); return g; }
   this.creerObstacle = function (o) { var g = new THREE.Group(), a = new THREE.Group(), f = modeles[o.k], n = new THREE.Mesh(geoO, matO); a.add(new THREE.Mesh(f.corps, matV), new THREE.Mesh(f.encre, matN)); n.position.y = 0.05; n.scale.set(1.1, 1, 0.55); n.renderOrder = 4; g.add(a, n); g.userData = { a: a, n: n }; return orienter(g, o.s, o.d); };
-  this.creerRampe = function (r) { var g = new THREE.Group(); g.add(new THREE.Mesh(rp.corps, matV), new THREE.Mesh(rp.encre, matN), new THREE.Mesh(rp.dessus, matR)); return orienter(g, r.s, r.d); };
+  var rpD = null, matD = null;
+  this.creerRampe = function (r) { var g = new THREE.Group(); if (r.delta) { if (!rpD) { rpD = OBSTACLES.rampe(th, true); [rpD.corps, rpD.encre, rpD.dessus].forEach(function (q) { self.garder(q); }); matD = self.garder(new THREE.MeshBasicMaterial({ map: self.garder(OBSTACLES.chevrons(th, true)), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); } g.add(new THREE.Mesh(rpD.corps, matV), new THREE.Mesh(rpD.encre, matN), new THREE.Mesh(rpD.dessus, matD)); return orienter(g, r.s, r.d); } g.add(new THREE.Mesh(rp.corps, matV), new THREE.Mesh(rp.encre, matN), new THREE.Mesh(rp.dessus, matR)); return orienter(g, r.s, r.d); };
+  this.creerBoss(matV, matN); this.allumer();
+  // Missiles et delta-planes
+  var geoM = OBSTACLES.missile(), matT = this.garder(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); this.garder(geoM.corps); this.garder(geoM.encre);
+  this.creerMissile = function () { var g = new THREE.Group(), f = new THREE.Group(); f.add(new THREE.Mesh(geoM.corps, matV), new THREE.Mesh(geoM.encre, matN)); f.scale.setScalar(1.25); g.add(f); g.rotation.order = 'YXZ'; g.userData = { f: f }; g.visible = false; self.scene.add(g); return g; };
+  this.creerVoile = function (p) { var v = OBSTACLES.voile(p.couleur, '#fff6dc'), g = new THREE.Group(); self.garder(v.toile); self.garder(v.mat); g.add(new THREE.Mesh(v.toile, matT), new THREE.Mesh(v.mat, matV)); g.visible = false; return g; };
+  this.creerAiles = function (p) { var v = OBSTACLES.ailes(p.couleur, p.poil), g = new THREE.Group(); [1, -1].forEach(function (s) { var z = new THREE.Group(); z.add(new THREE.Mesh(v, matT)); z.scale.x = s; g.add(z); }); self.garder(v); g.visible = false; return g; };
   // Ombre douce sous les motos
   var matO = this.garder(new THREE.MeshBasicMaterial({ map: this.tex.halo, color: '#000000', transparent: true, opacity: 0.62, depthWrite: false })), geoO = this.garder(new THREE.PlaneGeometry(1.5, 2.9)); geoO.rotateX(-Math.PI / 2);
   this.creerOmbre = function () { var m = new THREE.Mesh(geoO, matO); m.renderOrder = 4; self.scene.add(m); return m; };
-  if (th.nuit) { // faisceau des phares au sol
-    var matP = this.garder(new THREE.MeshBasicMaterial({ map: this.tex.halo, color: '#fff0cf', transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending })), geoP = this.garder(new THREE.PlaneGeometry(5.4, 15)); geoP.rotateX(-Math.PI / 2);
-    this.creerPhare = function () { var m = new THREE.Mesh(geoP, matP); m.renderOrder = 5; self.scene.add(m); return m; };
+  if (th.nuit || th.phares) { // faisceau des phares au sol
+    var matP = this.garder(new THREE.MeshBasicMaterial({ map: this.tex.halo, color: '#fff0cf', transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending })), geoL = this.garder(new THREE.PlaneGeometry(5.4, 15)); geoL.rotateX(-Math.PI / 2);
+    this.creerPhare = function () { var m = new THREE.Mesh(geoL, matP); m.renderOrder = 5; self.scene.add(m); return m; };
   }
   this.scene.updateMatrixWorld(true);
+};
+
+// En écran partagé, le petit décor lointain n'est pas dessiné : invisible à cette taille, et la TV respire
+Monde.prototype.voir = function (c, limite) {
+  for (var i = 0; i < this.loins.length; i++) { var q = this.loins[i], x = q[1].x - c.x, z = q[1].z - c.z; q[0].visible = Math.sqrt(x * x + z * z) - q[2] < limite; }
 };
 
 Monde.prototype.maj = function (dt) {
   this.t += dt; ANIM.uT.value = this.t; ANIM.uP.value = SON.pouls();
   if (this.mer) this.tex.mer.offset.set(this.t * 0.012, this.t * 0.006);
+  if (this.rotors) for (var i = 0; i < this.rotors.length; i++) { var q = this.rotors[i]; q.o.rotation.z = this.t * q.v; q.o.updateMatrix(); }
 };

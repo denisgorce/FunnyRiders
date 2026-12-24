@@ -29,6 +29,7 @@ Sans réglage, GitHub crée une clé et la garde en cache. Si aucun envoi n'a li
 | Bouton Frein | Freiner |
 | Relever le téléphone | Cabrer, pour attraper les éclats « ? » suspendus |
 | Bouton rond | Utiliser le bonus |
+| Bouton étoile | Déclencher le pouvoir du pilote quand sa jauge est pleine |
 | Bouton rose | Klaxonner, avec un son propre à chaque pilote |
 
 La position neutre est calée pendant les feux de départ. En sortie de piste, la moto repart à l'arrêt au centre de la route.
@@ -46,7 +47,41 @@ Un bonus attrapé doit servir dans les **30 secondes**, sinon il est perdu. Le c
 | Tache d'huile | Posée derrière la moto, fait glisser celui qui passe dessus |
 | Ralentisseur | Bride pendant 3 s toutes les motos placées devant |
 | Boue | Salit l'écran de toutes les motos placées devant |
-| Échange | Très rare (3 %), jamais pour le premier : prend la place du premier |
+| Missile | Vise la moto juste devant et l'envoie en toupie. La cible voit une alerte rouge et entend des bips : un coup de guidon au dernier moment peut l'éviter, le bouclier l'arrête. Personne devant : il file droit et pulvérise un obstacle |
+| Delta-plane | Vol de 6,5 s au-dessus des obstacles, des missiles et des autres motos. Pencher pour virer, relever le téléphone pour monter |
+| Échange | Très rare (environ 2 %), jamais pour le premier : prend la place du premier |
+
+### Pouvoirs des pilotes
+
+Chaque pilote a un pouvoir. La jauge à étoile, sous son nom, se remplit en 48 s environ, plus vite avec les figures, les missiles réussis, les raccourcis et les bonus. Le bouton étoile du téléphone clignote quand elle est pleine.
+
+| Pilote | Pouvoir | Effet |
+| --- | --- | --- |
+| Léo | Rugissement | Les pilotes placés devant tremblent et ralentissent, les obstacles proches sautent |
+| Lupo | Hurlement | Long turbo, tous les pièges subis sont effacés |
+| Raptor | Grand vol | Ses ailes le portent au-dessus de la piste pendant 4 s |
+| Tigrou | Bulle géante | Intouchable pendant 6 s, il fait rebondir les autres |
+| Kong | Bananes | Quatre peaux de banane derrière lui |
+| Croc | Mâchoires | Croque le bonus du pilote le plus proche |
+| Barnabé | Burger géant | Énorme pendant 6 s, il écrase tout sur son passage |
+| Reynard | Ruse | Disparaît et réapparaît 55 m plus loin |
+| Rambo | Charge | Fonce tête baissée et fait voler les autres |
+
+### Boss de circuit
+
+Au dernier tour, un géant se réveille et bombarde deux zones de la piste. Une cible rouge au sol montre où l'impact va tomber : il faut s'en écarter. Deux missiles suffisent à l'assommer, ce qui recharge le pouvoir du tireur. Réglage **Boss** pour le désactiver.
+
+### Météo
+
+Réglage **Météo** : Surprise (tirage à chaque course), Beau, Pluie, Brouillard ou Nuit.
+
+- **Pluie** : adhérence réduite de 14 % et flaques glissantes. Elle devient neige au Col en Fête, cendres au Volcan Chamallow et étoiles filantes sur Lune Party.
+- **Brouillard** : la route se découvre au dernier moment.
+- **Nuit** : seuls les phares éclairent la piste. Neon City, déjà nocturne, passe sous la pluie à la place.
+
+### Raccourcis secrets
+
+Un par circuit, caché derrière une palissade « Rien à voir, circulez ! » qui vole en éclats quand on fonce dedans. Le gain est de 1 à 3 s, mais le passage est étroit. Le nom du passage s'affiche quand on l'emprunte.
 
 ### Niveaux de jeu
 
@@ -61,9 +96,29 @@ Réglage **Niveau de jeu**, avant la course.
 
 ### Obstacles et rampes
 
-- **Obstacles** : 2 sortes par circuit, placés autrement à chaque course, avec toujours un passage libre. Un choc fait perdre plus de la moitié de la vitesse. En turbo, la moto les pulvérise.
+- **Obstacles** : 2 ou 3 sortes par circuit, placés autrement à chaque course, avec toujours un passage libre. Un choc fait perdre plus de la moitié de la vitesse. En turbo, la moto les pulvérise.
+- **Obstacles vivants** : poules, vaches, grenouilles, tortues, crabes, bébés dragons, extraterrestres, robots, canards et hérissons traversent la route. Le **klaxon** les fait fuir.
 - **Rampes** : 3 ou 4 par circuit, repérées par un carré jaune sur le plan. Elles permettent de sauter par-dessus les obstacles.
+- **Tremplin bleu** : un par circuit de la Coupe Volcan, il fait décoller en delta-plane sans bonus.
+- **Ponts** : ravins, lave, mer ou espace dessous. Aucune marge au bord : passer la rambarde compte comme une sortie de piste (sauf au niveau Très facile).
 - **Figures** : relever le téléphone sur la rampe. Téléphone droit : salto arrière. Téléphone penché : vrille de ce côté. Une figure donne un mini turbo à l'atterrissage.
+
+### Circuits
+
+| Coupe Gelato | Ambiance | Coupe Volcan | Ambiance |
+| --- | --- | --- | --- |
+| Riviera Gelato | Glaces géantes et canards en bord de mer | Ferme en Folie | Poules, vaches et ponts de bois |
+| Forêt Bonbon | Virages rapides entre les champignons | Jungle Tamtam | Temples, grenouilles et ponts de lianes |
+| Canyon Disco | Lignes droites, épingles et cactus à lunettes | Falaises Pirates | Ponts suspendus au-dessus des pieuvres |
+| Col en Fête | Lacets enneigés, sapins et sucres d'orge | Volcan Chamallow | Rivières de lave, dragons et guimauves |
+| Neon City | Angles droits sous les boules à facettes | Lune Party | Faible gravité : des sauts géants |
+
+Où chercher les raccourcis : Grotte aux Glaces (Riviera Gelato), Tronc Creux (Forêt Bonbon), Mine Abandonnée (Canyon Disco), Grotte de Glace (Col en Fête), Tunnel du Métro (Neon City), Grange Mystère (Ferme en Folie), Temple Oublié (Jungle Tamtam), Cale du Galion (Falaises Pirates), Tube de Lave (Volcan Chamallow), Trou de Ver (Lune Party).
+
+### Ralenti et photo du podium
+
+- À l'arrivée, le passage de la ligne repasse au ralenti, avec arrêt sur image et écart entre les deux premiers. OK pour passer.
+- Le podium de la course unique ou du championnat devient une photo souvenir envoyée sur tous les téléphones connectés, à enregistrer ou à partager. Le bouton **Photo** du menu la rouvre.
 
 ### Effets
 
@@ -77,14 +132,16 @@ Chaque bonus a son propre son et son propre effet à l'écran quand il est attra
 
 ### Bande son
 
-Menu **Bande son** : 7 morceaux, Surprise (au hasard) ou Sans musique. Le joueur 1 a aussi un bouton musique sur son téléphone : liste complète au menu et en pause, morceau suivant pendant la course. Le choix est aussi possible depuis la pause. Le décor danse sur les basses du morceau. Volumes de la musique et des effets séparés dans **Réglages**.
+**Radio Plein Gaz** est le choix de départ : Coco Décibel, perroquet et animateur, choisit les morceaux selon le circuit, les annonce et commente la course (présentation, départ, bonus, pouvoirs, boss, dernier tour, arrivée). La musique baisse quand il parle et son texte s'affiche en bas de l'écran. Il cite les pilotes par leur nom de personnage, car ses répliques sont enregistrées avec une voix de synthèse. **Volume de l'animateur** dans **Réglages**, 0 % pour garder seulement le texte.
+
+Menu **Bande son** : la radio, 11 morceaux, Surprise (au hasard) ou Sans musique. Le joueur 1 a aussi un bouton musique sur son téléphone : liste complète au menu et en pause, morceau suivant pendant la course. Le choix est aussi possible depuis la pause. Le décor danse sur les basses du morceau. Volumes de la musique et des effets séparés dans **Réglages**.
 
 ### Menus
 
 Télécommande : flèches, OK, Retour. Le téléphone du premier joueur connecté sert aussi de télécommande. Pendant la course, OK ou Retour met en pause. Sur l'écran des avatars, OK attribue un pilote au hasard à ceux qui n'ont pas choisi.
 
-- **Course unique** : un des 5 circuits, 1 à 5 tours, 0 à 3 motos de l'ordinateur.
-- **Championnat** : les 5 circuits à la suite, points 10, 8, 6, 5, 4, 3, 2. Le dernier du classement part devant.
+- **Course unique** : un des 10 circuits (gauche et droite pour passer de l'un à l'autre, puis à l'autre coupe), 1 à 5 tours, 0 à 3 motos de l'ordinateur.
+- **Championnat** : Coupe Gelato ou Coupe Volcan (gauche et droite pour choisir), 5 courses à la suite, points 10, 8, 6, 5, 4, 3, 2. Le dernier du classement part devant.
 
 ## En cas de problème
 
@@ -104,9 +161,15 @@ Tout est dans `app/src/main/assets`.
 
 | Fichier | Contenu |
 | --- | --- |
-| `tv/track.js` | Tracé, largeur et nom des circuits |
-| `tv/sim.js` | Physique, bonus, adversaires, points (`REGLES`, dont `bonusDuree`, `AIDES`, `BONUS`, `RAMPE`) |
-| `tv/obstacles.js` | Formes des obstacles et des rampes |
+| `tv/track.js` | Tracé, largeur et nom des circuits, ponts, raccourcis, tremplin bleu, obstacles vivants, gravité, coupes (`COUPES`) |
+| `tv/mondes.js` | Les 5 mondes de la Coupe Volcan : ambiances, relief, flore, ponts, volcans, grands décors |
+| `tv/sim.js` | Physique, bonus, adversaires, points (`REGLES`, dont `bonusDuree`, `AIDES`, `BONUS`, `RAMPE`, `DELTA`, `POUVOIRS`, `METEO`, `BOSS`) |
+| `tv/obstacles.js` | Formes des obstacles, des rampes, du missile et du delta-plane |
+| `tv/meteo.js` | Pluie, neige, brouillard, nuit et phares |
+| `tv/raccourcis.js` | Entrées, galeries et palissades des raccourcis |
+| `tv/boss.js` | Les 10 géants et leurs tirs |
+| `tv/radio.js`, `tv/voix.js` | Animateur : choix des morceaux (`GOUTS`), moments de parole, textes affichés |
+| `tv/photo.js` | Ralenti de l'arrivée et photo du podium |
 | `tv/perso.js` | Les 9 pilotes : couleurs, cris, modèles 3D |
 | `tv/world.js`, `tv/tex.js` | Décors, publicités, textures |
 | `tv/bike.js` | Guidon et motos |
@@ -114,6 +177,6 @@ Tout est dans `app/src/main/assets`.
 | `tv/fx.js` | Effets spéciaux : particules et animations par joueur |
 | `tv/main.js`, `tv/tv.css` | Menus, écran partagé, affichage |
 | `pad/` | Manette et galerie sur téléphone ; motifs de vibration dans `SENS` (`pad.js`) |
-| `lib/avatars`, `lib/musique` | Images des pilotes, morceaux et pochettes |
+| `lib/avatars`, `lib/musique`, `lib/radio` | Images des pilotes, morceaux et pochettes, répliques de l'animateur |
 
-Bibliothèques incluses : three.js (MIT), qrcode-generator (MIT), polices Luckiest Guy (Apache 2.0) et Baloo 2 (OFL). Aucun service externe, le jeu fonctionne sans Internet.
+Bibliothèques incluses : three.js (MIT), qrcode-generator (MIT), polices Luckiest Guy (Apache 2.0) et Baloo 2 (OFL). Répliques de l'animateur générées avec Supertonic 3 (voix de synthèse, MIT). Aucun service externe, le jeu fonctionne sans Internet.

@@ -27,7 +27,8 @@
     <div id="jeu">
       <div id="score"><span id="place"></span><small id="tour"></small></div>
       <div id="boutons">
-        <button id="klaxon" type="button" aria-label="Klaxon"><svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#17120f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M19 21h8l15-9v26l-15-9h-8z" fill="#ffcf2e"/><circle cx="12" cy="25" r="9" fill="#ff4f6d"/><path d="M8 22a4 4 0 0 1 3-3" stroke="#fff" fill="none"/></g></svg></button>
+        <div id="duo"><button id="pouvoir" type="button" aria-label="Pouvoir"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z" fill="#fff" stroke="#17120f" stroke-width="3" stroke-linejoin="round"/></svg><b></b></button>
+        <button id="klaxon" type="button" aria-label="Klaxon"><svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#17120f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M19 21h8l15-9v26l-15-9h-8z" fill="#ffcf2e"/><circle cx="12" cy="25" r="9" fill="#ff4f6d"/><path d="M8 22a4 4 0 0 1 3-3" stroke="#fff" fill="none"/></g></svg></button></div>
         <button id="bonus" type="button" disabled><span>Pas de bonus</span><b id="reste"></b></button>
       </div>
       <div id="niveau"><i id="aiguille"></i></div>
@@ -37,7 +38,7 @@
       <div id="croix">
         <button data-k="haut" type="button" aria-label="Haut"></button><button data-k="gauche" type="button" aria-label="Gauche"></button><button data-k="ok" type="button">OK</button><button data-k="droite" type="button" aria-label="Droite"></button><button data-k="bas" type="button" aria-label="Bas"></button>
       </div>
-      <div id="bas"><button id="retour" data-k="retour" type="button">Retour</button><button id="changer" type="button">Changer de pilote</button></div>
+      <div id="bas"><button id="retour" data-k="retour" type="button">Retour</button><button id="changer" type="button">Changer de pilote</button><button id="revoir" type="button" hidden>Photo</button></div>
     </div>
     <div id="tactile"><button data-d="-1" type="button">Gauche</button><button data-c="1" type="button">Cabrer</button><button data-d="1" type="button">Droite</button></div>
   </div>
@@ -45,6 +46,7 @@
   <div id="titre" role="status"></div>
   <div id="eclat"></div>
   <div id="discotheque"><header><h2>Bande son</h2><button id="fermer" type="button">Fermer</button></header><div id="morceaux"></div></div>
+  <div id="photo"><img id="cliche" alt="Photo du podium"><div><a id="garder">Enregistrer</a><button id="partager" type="button" hidden>Partager</button><button id="finphoto" type="button">Fermer</button><p id="conseil" hidden>Appui long sur l'image pour l'ajouter à vos photos.</p></div></div>
   <div id="galerie"><h2>Choisis ton avatar !</h2><div id="cartes"></div></div>
 </div>
 <div id="alerte" hidden></div>

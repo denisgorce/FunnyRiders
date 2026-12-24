@@ -76,7 +76,12 @@ h2{font-size:5rem;line-height:1;text-transform:uppercase;color:var(--jaune);text
 .carteqr .lien{font-weight:800;font-size:1.9rem}
 
 /* Circuits */
-.bornes{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5rem;margin:1.2rem 0 1.9rem}
+.tete{display:flex;align-items:center;justify-content:space-between}
+.coupes{display:flex;gap:1.4rem}
+.coupe{font:400 2.4rem/1 "Luckiest Guy",sans-serif;text-transform:uppercase;padding:1rem 2rem .7rem;border:.35rem solid var(--encre);border-radius:3rem;background:rgba(23,18,15,.28);color:#fff;text-shadow:var(--traitfin);opacity:.75}
+.coupe.sel{background:var(--orange);opacity:1}
+.coupe.foc{outline:.45rem solid #fff;outline-offset:.35rem;transform:scale(1.05)}
+.bornes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.5rem;margin:1.6rem 0 1.9rem}
 .borne{position:relative;display:flex;flex-direction:column;text-align:center;border:.4rem solid var(--cadre);border-radius:1.6rem;box-shadow:0 0 0 .3rem var(--encre),0 .8rem 0 .3rem rgba(23,18,15,.3);padding:1.1rem 1rem .8rem;transition:transform .14s;filter:saturate(.6) brightness(.86);transform:scale(.94)}
 .borne.sel{filter:none;transform:none}
 .borne.foc{transform:translateY(-.6rem) scale(1.05) rotate(-1deg);outline:.45rem solid #fff;outline-offset:.35rem;z-index:2}
@@ -84,12 +89,16 @@ h2{font-size:5rem;line-height:1;text-transform:uppercase;color:var(--jaune);text
 .borne svg{width:100%;height:8.4rem;margin:.5rem 0}
 .borne .res{font-weight:800;font-size:1.6rem;line-height:1.1;color:var(--encre);background:rgba(255,255,255,.72);border-radius:.8rem;padding:.4rem .5rem;min-height:4.4rem;display:flex;align-items:center;justify-content:center}
 .borne .bas{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.6rem;margin-top:.5rem;text-shadow:var(--traitfin)}
-.num{position:absolute;left:-.9rem;top:-1rem;width:3.4rem;height:3.4rem;line-height:3.1rem;padding-top:.2rem;font-size:2.2rem;background:var(--rose);border:.28rem solid var(--encre);border-radius:50%;text-shadow:var(--traitfin)}
+.num~b{font-size:2.15rem}
+.num{position:absolute;z-index:1;left:-1.5rem;top:-1.8rem;width:3.4rem;height:3.4rem;line-height:3.1rem;padding-top:.2rem;font-size:2.2rem;background:var(--rose);border:.28rem solid var(--encre);border-radius:50%;text-shadow:var(--traitfin)}
 .chev{display:inline-flex;gap:.1rem}
 .chev i{width:1.35rem;height:1.35rem;background:rgba(23,18,15,.4);clip-path:polygon(50% 0,62% 35%,100% 38%,71% 61%,80% 98%,50% 77%,20% 98%,29% 61%,0 38%,38% 35%)}
 .chev i.on{background:var(--jaune)}
 
 .reglages{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;grid-auto-flow:column;gap:.8rem 1.5rem}
+.reglages.trois{grid-template-columns:repeat(3,1fr);gap:.8rem 1.1rem}
+.reglages.trois .option{font-size:1.65rem;padding:.55rem 1rem}
+.reglages.trois .val{min-width:11.6rem;font-size:1.65rem}
 .reglages.un{grid-template-columns:66rem;grid-template-rows:none;grid-auto-flow:row;margin-top:2.4rem;gap:1.1rem}
 .option{display:flex;align-items:center;justify-content:space-between;background:rgba(6,72,86,.72);border:.3rem solid var(--encre);border-radius:1.3rem;padding:.55rem 1.4rem;font-weight:800;font-size:1.9rem}
 .option .val{display:flex;align-items:center;min-width:17rem;justify-content:space-between;padding-top:.25rem;font-size:1.85rem;text-align:center}
@@ -103,7 +112,12 @@ h2{font-size:5rem;line-height:1;text-transform:uppercase;color:var(--jaune);text
 .aide{color:#063a42;font-weight:800;font-size:1.75rem;margin-left:auto;text-align:right}
 
 /* Bande son */
-.disques{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem 1.7rem;margin:1.7rem 0 1.7rem}
+.disques{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem 1.2rem;margin:1.3rem 0 1.4rem}
+.disques .disque{gap:.9rem;padding:.5rem;min-height:8rem}
+.disques .disque img,.disques .pochette{width:6.6rem;height:6.6rem}
+.disques .disque b{font-size:1.6rem;margin-bottom:.25rem}
+.disques .disque small{font-size:1.3rem}
+.pochette.p3{background:#5b1f8f;padding:.3rem}.pochette.p3 svg{width:100%;height:100%;display:block}
 .disque{background:var(--violet);border:.4rem solid var(--encre);border-radius:1.6rem;padding:.7rem;display:flex;align-items:center;gap:1.3rem;transition:transform .14s}
 .disque img,.pochette{display:block;flex:none;width:8.7rem;height:8.7rem;border-radius:.8rem;border:.25rem solid var(--encre)}
 .pochette{display:flex;align-items:center;justify-content:center;font:400 7.6rem/1 "Luckiest Guy",sans-serif;text-shadow:var(--trait)}
@@ -171,7 +185,50 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 .chrono{right:calc(1.6rem*var(--e));top:calc(1.5rem*var(--e));text-align:right;text-shadow:var(--traitfin);line-height:1.1;font-variant-numeric:tabular-nums}
 .chrono .tr{font-size:calc(2.3rem*var(--e))}
 .chrono small{display:block;font-weight:800;font-size:calc(1.8rem*var(--e))}
-.objet{left:calc(1.2rem*var(--e));top:calc(13.6rem*var(--e));display:flex;align-items:center;gap:.7rem;font-weight:800;font-size:calc(1.7rem*var(--e));line-height:1.05;text-shadow:var(--traitfin)}
+.pouv{position:absolute;z-index:3;left:calc(1.3rem*var(--e));top:calc(13.2rem*var(--e));width:calc(15.5rem*var(--e));height:calc(1.9rem*var(--e));background:rgba(23,18,15,.55);border:calc(.24rem*var(--e)) solid var(--encre);border-radius:1em;overflow:visible}
+.pouv i{position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:linear-gradient(#ffe27a,#ff9a24);border-radius:1em}
+.pouv svg{position:absolute;left:calc(-.7rem*var(--e));top:calc(-.75rem*var(--e));width:calc(2.9rem*var(--e));height:calc(2.9rem*var(--e))}
+.pouv em{position:absolute;left:calc(2.4rem*var(--e));right:.2rem;top:0;line-height:calc(1.55rem*var(--e));font-style:normal;font-weight:800;font-size:calc(1.3rem*var(--e));text-shadow:var(--traitfin);white-space:nowrap;overflow:hidden}
+.pouv.plein{animation:plein .5s ease-in-out infinite alternate}
+@keyframes plein{to{transform:scale(1.07);filter:brightness(1.25)}}
+.aura{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .25s}
+.aura.on{opacity:1}
+.aura.tigrou{box-shadow:inset 0 0 calc(6rem*var(--e)) calc(1.6rem*var(--e)) rgba(255,143,208,.85),inset 0 0 0 calc(.6rem*var(--e)) #ffb8e2}
+.aura.barnabe{box-shadow:inset 0 0 calc(6rem*var(--e)) calc(1.4rem*var(--e)) rgba(255,207,46,.8),inset 0 0 0 calc(.6rem*var(--e)) #ffcf2e}
+.aura.rambo{box-shadow:inset 0 0 calc(7rem*var(--e)) calc(1.8rem*var(--e)) rgba(255,70,40,.85),inset 0 0 0 calc(.6rem*var(--e)) #ff5a3a}
+.danger i{left:0;right:0;width:100%;height:calc(1.9rem*var(--e));margin:0;background:repeating-linear-gradient(-45deg,#ffcf2e 0 calc(2rem*var(--e)),#17120f calc(2rem*var(--e)) calc(4rem*var(--e)));animation:danger .5s steps(5) infinite}
+.danger i:first-child{top:0;bottom:auto}.danger i:last-child{top:auto;bottom:0}
+@keyframes danger{to{background-position:calc(5.66rem*var(--e)) 0}}
+#radio{position:fixed;left:1.6rem;bottom:1.4rem;display:flex;align-items:flex-end;max-width:44rem;transform:translateY(16rem);transition:transform .32s cubic-bezier(.2,.9,.3,1.15);z-index:6;pointer-events:none}
+#radio.droite{left:auto;right:1.6rem;max-width:36rem;flex-direction:row-reverse}
+#radio.droite .coco{margin:0 0 0 -.9rem}
+#radio.on{transform:none}
+#radio .coco{flex:none;width:9.4rem;height:9.4rem;margin-right:-.9rem;z-index:1;filter:drop-shadow(0 .3rem 0 rgba(23,18,15,.35))}
+#radio .coco svg{width:100%;height:100%;overflow:visible}
+#radio.on .coco{animation:coco .34s ease-in-out infinite alternate}
+#radio.on .bas{animation:bec .17s ease-in-out infinite alternate}
+@keyframes coco{from{transform:rotate(-4deg)}to{transform:rotate(5deg) translateY(-.4rem)}}
+@keyframes bec{from{transform:translateY(-3px)}to{transform:translateY(5px)}}
+#radio .onde{background:var(--creme);color:var(--encre);border:.35rem solid var(--encre);border-radius:1.6rem;padding:.55rem 1.4rem .4rem 1.6rem;margin-bottom:1rem}
+#radio small{display:block;font:400 1.3rem/1 "Luckiest Guy",sans-serif;color:#d8245f;letter-spacing:.03em}
+#radio p{font-weight:800;font-size:1.65rem;line-height:1.12}
+#cine{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:5}
+#cine i{position:absolute;left:0;right:0;height:5.4rem;background:var(--encre)}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
+#cine b{position:absolute;left:4rem;top:1.2rem;font:400 3.4rem/1 "Luckiest Guy",sans-serif;color:var(--jaune);text-transform:uppercase}
+#cine p{position:absolute;left:0;right:0;bottom:1.1rem;text-align:center;font-weight:800;font-size:2.3rem;color:#fff}
+#cine u{position:absolute;left:0;top:0;right:0;bottom:0;background:#fff;opacity:0}
+#cine.flash u{animation:flashp .7s ease-out}
+@keyframes flashp{0%{opacity:1}100%{opacity:0}}
+.avecphoto table{width:56rem}
+.avecphoto th:nth-child(2),.avecphoto td:nth-child(2){width:auto}
+.avecphoto th{font-size:1.4rem;padding:0 .9rem;white-space:nowrap;color:#fff;text-shadow:var(--traitfin)}
+.avecphoto td{padding:.32rem .9rem;white-space:nowrap}
+.avecphoto td:not(:first-child){font-size:1.9rem}
+.avecphoto td small{font-size:1.25rem;margin-left:.6rem}
+.polaroid{position:absolute;right:3rem;top:9.5rem;width:23rem;height:16.6rem;background:#fff center/cover;border:.7rem solid #fffaf0;border-bottom-width:3rem;box-shadow:0 0 0 .35rem var(--encre),0 .9rem 0 .3rem rgba(23,18,15,.3);transform:rotate(3deg)}
+.polaroid b{position:absolute;left:0;right:0;bottom:-2.6rem;text-align:center;font:400 1.8rem/1 "Luckiest Guy",sans-serif;color:var(--encre)}
+.charge .temps{font-weight:800;margin-top:.4rem;color:#063a42}
+.objet{left:calc(1.2rem*var(--e));top:calc(16rem*var(--e));display:flex;align-items:center;gap:.7rem;font-weight:800;font-size:calc(1.7rem*var(--e));line-height:1.05;text-shadow:var(--traitfin)}
 .objet span b{display:block;color:var(--jaune)}
 .anneau{--t:100%;width:calc(6.2rem*var(--e));height:calc(6.2rem*var(--e));border-radius:50%;border:calc(.26rem*var(--e)) solid var(--encre);background:conic-gradient(#5fe06a var(--t),#fff6dc 0);display:flex;align-items:center;justify-content:center;flex:none}
 .anneau svg{width:76%;height:76%;background:#5a2f9a;border-radius:50%;padding:8%}
@@ -181,7 +238,7 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 .boucl{right:calc(1.6rem*var(--e));top:calc(6.4rem*var(--e));display:flex;align-items:center;gap:.4rem;font-weight:800;font-size:calc(1.8rem*var(--e));text-shadow:var(--traitfin)}
 .boucl svg{width:calc(3.6rem*var(--e));height:calc(3.6rem*var(--e))}
 .msg{left:0;right:0;top:19%;text-align:center;font-size:calc(5.2rem*var(--e));line-height:1;text-transform:uppercase;color:var(--jaune);text-shadow:var(--trait);opacity:0;transform:scale(.6) rotate(-4deg);transition:opacity .18s,transform .18s}
-.msg small{display:block;font:800 calc(1.9rem*var(--e))/1.1 "Baloo 2","Roboto",sans-serif;text-transform:none;color:#fff;text-shadow:var(--traitfin);margin-top:.5rem}
+.msg small{display:block;font:800 calc(1.9rem*var(--e))/1.1 "Baloo 2","Roboto",sans-serif;text-transform:none;color:#fff;text-shadow:var(--traitfin);max-width:56%;margin:.5rem auto 0;text-wrap:balance}
 .msg.on{opacity:1;transform:rotate(-3deg);transition:opacity 0s,transform .28s cubic-bezier(.2,1.9,.4,1)}
 .leve{left:50%;top:11%;transform:translateX(-50%) rotate(-2deg);background:var(--rose);border:calc(.28rem*var(--e)) solid var(--encre);border-radius:1.2em;font-weight:800;font-size:calc(1.9rem*var(--e));padding:.12em 1em 0;opacity:0;transition:opacity .15s;white-space:nowrap}
 .leve.on{opacity:1}
@@ -248,12 +305,13 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 .lent.on{opacity:1}
 .boue.on{animation:claque .32s cubic-bezier(.2,.8,.3,1)}
 @keyframes claque{0%{transform:scale(1.7)}60%{transform:scale(.97)}100%{transform:none}}
+.chauffe{opacity:.012!important}
 .glu,.brume{left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0}
 .glu{background-size:100% 100%;transform:scale(1.25);transition:opacity .3s,transform .35s cubic-bezier(.2,1.6,.4,1)}
 .glu.on{opacity:1;transform:none}
 .brume{transition:opacity .6s;overflow:hidden}
 .brume.on{opacity:.97;transition:opacity .25s}
-.brume u{position:absolute;width:calc(27rem*var(--e)*var(--z));height:calc(21.6rem*var(--e)*var(--z));margin:calc(-10.8rem*var(--e)*var(--z)) 0 0 calc(-13.5rem*var(--e)*var(--z));background-size:100% 100%}
+.brume u{position:absolute;width:calc(23rem*var(--e)*var(--z));height:calc(18.4rem*var(--e)*var(--z));margin:calc(-9.2rem*var(--e)*var(--z)) 0 0 calc(-11.5rem*var(--e)*var(--z));background-size:100% 100%}
 .brume.on u{animation:volute 3s ease-in-out infinite alternate}
 @keyframes volute{from{transform:translate3d(-3.4rem,1.6rem,0) scale(.86) rotate(-7deg)}to{transform:translate3d(3.4rem,-2.4rem,0) scale(1.12) rotate(8deg)}}
 .pan.milieu svg{left:50%;margin-left:calc(-12.5rem*var(--e))}
@@ -267,6 +325,11 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 @keyframes onde{0%{transform:scale(.15);opacity:1}100%{transform:scale(1.7);opacity:0}}
 .tut b{left:36%;top:58%;font:400 calc(3.4rem*var(--e))/1 "Luckiest Guy",sans-serif;color:#fff;text-shadow:var(--trait);white-space:nowrap;animation:tut .78s both}
 @keyframes tut{0%{transform:translate(-50%,2rem) scale(.2) rotate(-14deg)}22%{transform:translate(-50%,-1rem) scale(1.2) rotate(-7deg)}70%{transform:translate(-50%,-1.4rem) rotate(-7deg);opacity:1}100%{transform:translate(-50%,-4rem) rotate(-7deg);opacity:0}}
+.alerte{position:absolute;left:0;top:0;right:0;bottom:0;display:none;z-index:2;box-shadow:inset 0 0 0 calc(.9rem*var(--e)) #ff3f55,inset 0 0 calc(7rem*var(--e)) calc(2.4rem*var(--e)) rgba(255,40,60,.6)}
+.alerte.on{display:block;animation:alerte .36s steps(2) infinite}
+@keyframes alerte{0%{opacity:1}100%{opacity:.25}}
+.alerte b{position:absolute;left:50%;bottom:26%;top:auto;transform:translateX(-50%);display:flex;align-items:center;gap:calc(.8rem*var(--e));background:#ff3f55;border:.35rem solid var(--encre);border-radius:3rem;padding:calc(.3rem*var(--e)) calc(1.8rem*var(--e));font:400 calc(3rem*var(--e))/1 "Luckiest Guy",sans-serif;color:#fff;text-shadow:var(--traitfin);white-space:nowrap}
+.alerte svg{width:calc(4.4rem*var(--e));height:calc(4.4rem*var(--e))}
 .msg,.leve{z-index:3}
 .absent{left:0;right:0;top:0;bottom:0;background:rgba(47,27,90,.88);display:none;align-items:center;justify-content:center;text-align:center;font-size:calc(2.2rem*var(--e));font-weight:800;padding:2rem;z-index:4}
 .absent.on{display:flex}
