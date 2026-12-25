@@ -19,7 +19,7 @@ Sans réglage, GitHub crée une clé et la garde en cache. Si aucun envoi n'a li
 
 1. Ouvrir le jeu sur la TV et scanner le QR code avec le téléphone, sur le même Wi-Fi.
 2. À la première connexion, le téléphone affiche un avertissement de sécurité. Il est normal : la page indique quoi toucher. Les navigateurs ne donnent accès au gyroscope que sur une liaison chiffrée, et la TV utilise son propre certificat.
-3. Choisir son pilote sur le téléphone. La galerie se met à jour en direct sur la TV ; un pilote ne peut servir qu'à un joueur, l'ordinateur prend parmi les autres.
+3. Choisir son pilote sur le téléphone : toucher une carte affiche son **super pouvoir** et le pilote dit **sa phrase** sur la TV, puis « Je le prends ! » confirme. La TV affiche aussi le pouvoir de chaque pilote ; un pilote ne peut servir qu'à un joueur, l'ordinateur prend parmi les autres.
 4. Choisir la tenue du téléphone, **Horizontal** ou **Vertical**, à l'entrée ou ensuite dans le menu et en pause (bouton en haut de la manette). Le choix est mémorisé sur chaque téléphone.
 
 | Geste | Effet |
@@ -42,18 +42,18 @@ Un bonus attrapé doit servir dans les **30 secondes**, sinon il est perdu. Le c
 | --- | --- |
 | Turbo | Forte accélération pendant 2,4 s |
 | Bouclier | Actif tout de suite, 30 s au plus ; encaisse la prochaine sortie de piste ou le prochain obstacle |
-| Chewing-gum | Ralentit tous les autres pilotes pendant 3,5 s, devant comme derrière |
-| Fumée | Cache la route sur l'écran de tous les autres pendant 5 s |
+| Chewing-gum | Ralentit tous les autres pilotes pendant 2,5 s, devant comme derrière |
+| Fumée | Cache la route sur l'écran de tous les autres pendant 3 s |
 | Tache d'huile | Posée derrière la moto, fait glisser celui qui passe dessus |
-| Ralentisseur | Bride pendant 3 s toutes les motos placées devant |
-| Boue | Salit l'écran de toutes les motos placées devant |
+| Ralentisseur | Bride pendant 2,5 s toutes les motos placées devant |
+| Boue | Salit pendant 2,5 s l'écran de toutes les motos placées devant |
 | Missile | Vise la moto juste devant et l'envoie en toupie. La cible voit une alerte rouge et entend des bips : un coup de guidon au dernier moment peut l'éviter, le bouclier l'arrête. Personne devant : il file droit et pulvérise un obstacle |
 | Delta-plane | Vol de 6,5 s au-dessus des obstacles, des missiles et des autres motos. Pencher pour virer, relever le téléphone pour monter |
 | Échange | Très rare (environ 2 %), jamais pour le premier : prend la place du premier |
 
 ### Pouvoirs des pilotes
 
-Chaque pilote a un pouvoir. La jauge à étoile, sous son nom, se remplit en 48 s environ, plus vite avec les figures, les missiles réussis, les raccourcis et les bonus. Le bouton étoile du téléphone clignote quand elle est pleine.
+Chaque pilote a un pouvoir. La jauge à étoile, sous son nom, se remplit en 70 s environ, plus vite avec les figures, les missiles réussis, les raccourcis et les bonus. Le bouton étoile du téléphone clignote quand elle est pleine.
 
 | Pilote | Pouvoir | Effet |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Chaque pilote a un pouvoir. La jauge à étoile, sous son nom, se remplit en 48 
 
 ### Boss de circuit
 
-Au dernier tour, un géant se réveille et bombarde deux zones de la piste. Une cible rouge au sol montre où l'impact va tomber : il faut s'en écarter. Deux missiles suffisent à l'assommer, ce qui recharge le pouvoir du tireur. Réglage **Boss** pour le désactiver.
+Au dernier tour, la course s'arrête pour tout le monde et le boss est **présenté en plein écran** : son nom et comment le battre. OK sur la télécommande ou « Reprendre la course » sur un téléphone passe la présentation, sinon elle dure 7 secondes. Après 3, 2, 1, chacun repart avec la vitesse qu'il avait. Le géant bombarde ensuite deux zones de la piste. Une cible rouge au sol montre où l'impact va tomber : il faut s'en écarter. Deux missiles suffisent à l'assommer, ce qui recharge le pouvoir du tireur. Réglage **Boss** pour le désactiver.
 
 ### Météo
 
@@ -98,7 +98,11 @@ Réglage **Niveau de jeu**, avant la course.
 
 - **Obstacles** : 2 ou 3 sortes par circuit, placés autrement à chaque course, avec toujours un passage libre. Un choc fait perdre plus de la moitié de la vitesse. En turbo, la moto les pulvérise.
 - **Obstacles vivants** : poules, vaches, grenouilles, tortues, crabes, bébés dragons, extraterrestres, robots, canards et hérissons traversent la route. Le **klaxon** les fait fuir.
-- **Rampes** : 3 ou 4 par circuit, repérées par un carré jaune sur le plan. Elles permettent de sauter par-dessus les obstacles.
+- **Bandes d'accélération** : 2 par circuit (3 selon le réglage), tapis cyan à flèche jaune. Rouler dessus donne un élan de 1,3 s. Les motos de l'ordinateur les cherchent aussi.
+- **Looping** : au Canyon Disco, dans la longue ligne droite après le raccourci. Un panneau l'annonce, un muret guide vers la voie de gauche, la sortie se fait à droite. Impossible d'en tomber : la moto garde au moins 150 km/h dans l'anneau et repart avec un élan. Pas de bonus, de pouvoir ni de missile à l'intérieur.
+- **Rampes** : 2 par circuit (3 ou 4 selon le réglage), repérées par un carré jaune sur le plan.
+- **Rythme** : Réglages > **Obstacles et bonus**. *Espacés* (choix de départ) : environ 7 rendez-vous par tour, avec au moins 130 m de route libre entre deux. *Moyens* : une dizaine. *Nombreux* : une vingtaine, avec des obstacles à sauter derrière chaque rampe.
+- **Trêve** : après un piège subi, les adversaires de l'ordinateur laissent le joueur tranquille pendant 14 s.
 - **Tremplin bleu** : un par circuit de la Coupe Volcan, il fait décoller en delta-plane sans bonus.
 - **Ponts** : ravins, lave, mer ou espace dessous. Aucune marge au bord : passer la rambarde compte comme une sortie de piste (sauf au niveau Très facile).
 - **Figures** : relever le téléphone sur la rampe. Téléphone droit : salto arrière. Téléphone penché : vrille de ce côté. Une figure donne un mini turbo à l'atterrissage.
@@ -109,7 +113,7 @@ Réglage **Niveau de jeu**, avant la course.
 | --- | --- | --- | --- |
 | Riviera Gelato | Glaces géantes et canards en bord de mer | Ferme en Folie | Poules, vaches et ponts de bois |
 | Forêt Bonbon | Virages rapides entre les champignons | Jungle Tamtam | Temples, grenouilles et ponts de lianes |
-| Canyon Disco | Lignes droites, épingles et cactus à lunettes | Falaises Pirates | Ponts suspendus au-dessus des pieuvres |
+| Canyon Disco | Lignes droites, cactus à lunettes et looping | Falaises Pirates | Ponts suspendus au-dessus des pieuvres |
 | Col en Fête | Lacets enneigés, sapins et sucres d'orge | Volcan Chamallow | Rivières de lave, dragons et guimauves |
 | Neon City | Angles droits sous les boules à facettes | Lune Party | Faible gravité : des sauts géants |
 
@@ -152,7 +156,7 @@ Télécommande : flèches, OK, Retour. Le téléphone du premier joueur connect�
 | Le téléphone Android ne vibre pas | Quitter le mode silencieux complet, activer le vibreur dans Paramètres > Sons et vibration, couper l'économiseur de batterie, utiliser Chrome |
 | L'écran du téléphone s'éteint | Couper l'économiseur de batterie, ou allonger le délai de mise en veille |
 | Direction trop vive ou trop molle | Réglages > Sensibilité du guidon |
-| Image saccadée | Réglages > Qualité d'image > Fluide |
+| Image saccadée | En *Automatique*, le jeu passe seul à 30 images par seconde régulières si la TV ne tient pas 60, puis baisse la définition au prochain arrêt. Pour l'imposer tout de suite : Réglages > Qualité d'image > Fluide |
 | Chargement long | Attendre une seconde ou deux sur le circuit choisi : il se prépare déjà en arrière-plan. **Réglages** affiche la durée du dernier chargement |
 | Message « Chargement impossible » ou « Décor incomplet » | Noter le texte affiché après les deux-points : il désigne l'étape en panne |
 | Écran sans 3D | Mettre à jour Android System WebView sur la TV |
@@ -165,21 +169,22 @@ Tout est dans `app/src/main/assets`.
 | --- | --- |
 | `tv/track.js` | Tracé, largeur et nom des circuits, ponts, raccourcis, tremplin bleu, obstacles vivants, gravité, coupes (`COUPES`) |
 | `tv/mondes.js` | Les 5 mondes de la Coupe Volcan : ambiances, relief, flore, ponts, volcans, grands décors |
-| `tv/sim.js` | Physique, bonus, adversaires, points (`REGLES`, dont `bonusDuree`, `AIDES`, `BONUS`, `RAMPE`, `DELTA`, `POUVOIRS`, `METEO`, `BOSS`) |
+| `tv/sim.js` | Physique, bonus, adversaires, points (`REGLES`, dont `bonusDuree`, `AIDES`, `BONUS`, `RAMPE`, `DELTA`, `POUVOIRS`, `METEO`, `BOSS`), écart entre obstacles et bonus (`RYTHMES`), trêve (`TREVE`) |
+| `tv/looping.js` | Looping (anneau, entonnoir, portique) et bandes d'accélération ; position du looping : `looping` dans `tv/track.js`, vitesses : `LOOPING` et `BANDE` dans `tv/sim.js` |
 | `tv/obstacles.js` | Formes des obstacles, des rampes, du missile et du delta-plane |
-| `tv/meteo.js` | Pluie, neige, brouillard, nuit et phares |
+| `tv/meteo.js` | Pluie, neige, brouillard, nuit et phares ; éclat général des couleurs (`VIF`, 1 = neutre) |
 | `tv/raccourcis.js` | Entrées, galeries et palissades des raccourcis |
 | `tv/boss.js` | Les 10 géants et leurs tirs |
-| `tv/radio.js`, `tv/voix.js` | Animateur : choix des morceaux (`GOUTS`), moments de parole, textes affichés |
+| `tv/radio.js`, `tv/voix.js` | Animateur : choix des morceaux (`GOUTS`), moments de parole, textes affichés ; phrases des pilotes (`PHRASES`, mêmes textes dans `pad/pad.js`) |
 | `tv/photo.js` | Ralenti de l'arrivée et photo du podium |
 | `tv/perso.js` | Les 9 pilotes : couleurs, cris, modèles 3D |
 | `tv/world.js`, `tv/tex.js` | Décors, publicités, textures |
 | `tv/bike.js` | Guidon et motos |
 | `tv/audio.js` | Liste des morceaux (`MORCEAUX`), cris, sons des bonus et des chocs (`FX`), klaxons (`KLAXONS`) |
-| `tv/fx.js` | Effets spéciaux : particules et animations par joueur |
+| `tv/fx.js` | Effets spéciaux : particules du décor et effets à l'écran de chaque joueur |
 | `tv/chargement.js` | Chargement par étapes, préparation du circuit suivant pendant les menus, carte graphique |
-| `tv/main.js`, `tv/tv.css` | Menus, écran partagé, affichage |
+| `tv/main.js`, `tv/tv.css` | Menus, écran partagé, affichage, présentation du boss, fluidité (`PALIERS`) |
 | `pad/` | Manette et galerie sur téléphone ; motifs de vibration dans `SENS` (`pad.js`) |
-| `lib/avatars`, `lib/musique`, `lib/radio` | Images des pilotes, morceaux et pochettes, répliques de l'animateur |
+| `lib/avatars`, `lib/musique`, `lib/radio` | Images des pilotes, morceaux et pochettes, répliques de l'animateur (`voix.bin`) et phrases des pilotes (`pilotes.bin`) |
 
-Bibliothèques incluses : three.js (MIT), qrcode-generator (MIT), polices Luckiest Guy (Apache 2.0) et Baloo 2 (OFL). Répliques de l'animateur générées avec Supertonic 3 (voix de synthèse, MIT). Aucun service externe, le jeu fonctionne sans Internet.
+Bibliothèques incluses : three.js (MIT), qrcode-generator (MIT), polices Luckiest Guy (Apache 2.0) et Baloo 2 (OFL). Répliques de l'animateur et phrases des pilotes générées avec Supertonic 3 (voix de synthèse, MIT). Aucun service externe, le jeu fonctionne sans Internet.

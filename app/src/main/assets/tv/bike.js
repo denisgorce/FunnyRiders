@@ -50,20 +50,52 @@ var MOTO = (function () {
     var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Q, 3)); g.boundingSphere = geo.boundingSphere; return g;
   }
 
+  // Allègement : sommets proches fusionnés sur une grille de pas "m", contour encré "e" compris dans la même géométrie (un seul envoi à la carte graphique)
+  function fondre(geo, o) {
+    var P = geo.attributes.position.array, N = geo.attributes.normal.array, C = geo.attributes.color.array, n = P.length / 3, p = [], q = [], c = [], ix = [], i, k;
+    function grouper(m, fin) { // fin : garde les arêtes et les changements de couleur
+      var T = 1; while (T < n * 2) T *= 2; var A = new Int32Array(T).fill(-1), K = new Int32Array(n * 4), id = new Int32Array(n), nb = 0, S = new Float64Array(n * 6), Q = new Uint32Array(n), prem = new Int32Array(n);
+      for (i = 0; i < n; i++) {
+        var j = i * 3, x = Math.round(P[j] / m), y = Math.round(P[j + 1] / m), z = Math.round(P[j + 2] / m), w = fin ? ((Math.round(C[j] * 9) * 32 + Math.round(C[j + 1] * 9)) * 32 + Math.round(C[j + 2] * 9)) * 64 + (o.arete === 0 ? 0 : (Math.round(N[j] * 1.1) + 1) * 9 + (Math.round(N[j + 1] * 1.1) + 1) * 3 + Math.round(N[j + 2] * 1.1) + 1) : 0;
+        var h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(w, 2654435761)) & (T - 1), g;
+        while ((g = A[h]) >= 0 && (K[g * 4] !== x || K[g * 4 + 1] !== y || K[g * 4 + 2] !== z || K[g * 4 + 3] !== w)) h = (h + 1) & (T - 1);
+        if (g < 0) { g = A[h] = nb++; K[g * 4] = x; K[g * 4 + 1] = y; K[g * 4 + 2] = z; K[g * 4 + 3] = w; prem[g] = j; } id[i] = g; Q[g]++; for (k = 0; k < 3; k++) { S[g * 6 + k] += P[j + k]; S[g * 6 + 3 + k] += N[j + k]; }
+      }
+      return { id: id, nb: nb, S: S, Q: Q, prem: prem };
+    }
+    function mince(G, i) { var t = i * 6 + 3; return Math.hypot(G.S[t], G.S[t + 1], G.S[t + 2]) < G.Q[i] * 0.2; } // feuille à deux faces : pas de contour, il se confondrait avec elle
+    function triangles(G, base, envers) { var vus = new Set(); for (i = 0; i < n; i += 3) { var a = G.id[i], b = G.id[i + 1], d = G.id[i + 2]; if (a === b || b === d || a === d) continue; if (envers && (mince(G, a) || mince(G, b) || mince(G, d))) continue; var x = Math.min(a, b, d), v = ((x === a ? a * G.nb + b : x === b ? b * G.nb + d : d * G.nb + a)) * G.nb + (x === a ? d : x === b ? a : b); if (vus.has(v)) continue; vus.add(v); ix.push(base + a, base + (envers ? d : b), base + (envers ? b : d)); } }
+    var G = grouper(o.m, true), CC = new Float32Array(G.nb * 3); for (i = 0; i < n; i++) for (k = 0; k < 3; k++) CC[G.id[i] * 3 + k] = C[i * 3 + k];
+    for (i = 0; i < G.nb; i++) { var t = i * 6; if (mince(G, i)) for (k = 0; k < 3; k++) G.S[t + 3 + k] = N[G.prem[i] + k]; var l = Math.sqrt(G.S[t + 3] * G.S[t + 3] + G.S[t + 4] * G.S[t + 4] + G.S[t + 5] * G.S[t + 5]) || 1; for (k = 0; k < 3; k++) { p.push(G.S[t + k] / G.Q[i]); q.push(G.S[t + 3 + k] / l); c.push(CC[i * 3 + k]); } }
+    triangles(G, 0);
+    if (o.e) {
+      var E = grouper(o.me || o.m * 1.6, false), base = G.nb; for (i = 0; i < E.nb; i++) { t = i * 6; l = Math.sqrt(E.S[t + 3] * E.S[t + 3] + E.S[t + 4] * E.S[t + 4] + E.S[t + 5] * E.S[t + 5]) || 1; for (k = 0; k < 3; k++) { p.push(E.S[t + k] / E.Q[i] + E.S[t + 3 + k] / l * o.e); q.push(E.S[t + 3 + k] / l); c.push([0.085, 0.065, 0.06][k]); } }
+      triangles(E, base, true);
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeBoundingSphere(); return g;
+  }
+
   function rond(w, h, r) {
     var s = new THREE.Shape(), x = -w / 2, y = -h / 2;
     s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
     return s;
   }
-  function bloc(w, h, p, r, b) { b = b === undefined ? 0.004 : b; return new THREE.ExtrudeGeometry(rond(w - 2 * b, h - 2 * b, r), { depth: p - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -p / 2 + b); }
+  function bloc(w, h, p, r, b, cs) { b = b === undefined ? 0.004 : b; return new THREE.ExtrudeGeometry(rond(w - 2 * b, h - 2 * b, r), { depth: p - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: cs ? 3 : 2, curveSegments: cs || 4 }).translate(0, 0, -p / 2 + b); }
 
+  function teinter(A, f) { // même atelier, couleurs assombries : le caoutchouc partage le maillage de la peinture
+    function T() {} T.prototype = Atelier.prototype; var t = new T(); t.p = A.p; t.n = A.n; t.c = A.c; t.ajout = function (g, c, o) { return Atelier.prototype.ajout.call(this, g, [c[0] * f, c[1] * f * 0.95, c[2] * f * 1.1], o); }; return t;
+  }
+  function assembler(L) { // plans texturés réunis en un seul maillage
+    var g = new THREE.BufferGeometry(), P = [], U = [], I = [], n = 0; L.forEach(function (q) { var p = q.attributes.position, u = q.attributes.uv, i; for (i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); U.push(u.getX(i), u.getY(i)); } for (i = 0; i < q.index.count; i++) I.push(n + q.index.getX(i)); n += p.count; q.dispose(); });
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+  }
   function lin(h) { return TEX.hex(h).map(function (v) { return v / 255; }); }
 
   var NOIR = [1, 1, 1], ALU = [0.9, 0.92, 0.95], SOMBRE = [0.34, 0.35, 0.38], OR = [1.12, 0.86, 0.42];
 
   // ---------- Guidon ----------
-  function Guidon(mats, perso) {
-    var couleur = perso.couleur, k = lin(couleur), metal = new Atelier(), noir = new Atelier(), peint = new Atelier(), mat = new Atelier();
+  function Guidon(mats, perso, petit) { // petit : écran partagé en 3 ou 4, moins de facettes
+    var couleur = perso.couleur, k = lin(couleur), metal = new Atelier(), mat = new Atelier(), peint = mat, noir = teinter(mat, 0.17), miroirs = [];
     this.g = new THREE.Group(); this.pivot = new THREE.Group(); this.g.add(this.pivot);
     // Té de fourche supérieur
     var te = new THREE.Shape(); te.moveTo(-0.14, 0.02); te.quadraticCurveTo(-0.145, 0.05, -0.105, 0.052); te.quadraticCurveTo(-0.05, 0.05, 0, 0.075); te.quadraticCurveTo(0.05, 0.05, 0.105, 0.052); te.quadraticCurveTo(0.145, 0.05, 0.14, 0.02);
@@ -89,7 +121,7 @@ var MOTO = (function () {
       noir.barre([A[0] - v[0] * 0.03, A[1] - v[1] * 0.03, A[2] - v[2] * 0.03], [A[0] + v[0] * 0.03, A[1] + v[1] * 0.03, A[2] + v[2] * 0.03], 0.026, NOIR, 0.026, 20);
       metal.barre(B, [B[0] + v[0] * 0.2, B[1] + v[1] * 0.2, B[2] + v[2] * 0.2], 0.0185, [0.6, 0.62, 0.66], 0.015, 18);
       // commodo et boutons
-      noir.ajout(bloc(0.05, 0.05, 0.056, 0.01, 0.006), [0.9, 0.9, 0.92], { x: s * 0.225, y: 0.106, z: 0.076, ry: -s * 0.32 });
+      noir.ajout(bloc(0.05, 0.05, 0.056, 0.016, 0.008, 6), [0.9, 0.9, 0.92], { x: s * 0.225, y: 0.106, z: 0.076, ry: -s * 0.32 });
       peint.ajout(bloc(0.02, 0.013, 0.01, 0.003, 0.002), s > 0 ? [0.85, 0.08, 0.06] : [0.95, 0.72, 0.1], { x: s * 0.218, y: 0.116, z: 0.107, ry: -s * 0.32 });
       peint.ajout(bloc(0.014, 0.01, 0.01, 0.003, 0.002), s > 0 ? [0.12, 0.13, 0.15] : [0.1, 0.45, 0.85], { x: s * 0.222, y: 0.095, z: 0.107, ry: -s * 0.32 });
       // levier et maître-cylindre
@@ -98,31 +130,32 @@ var MOTO = (function () {
       noir.ajout(bloc(0.05, 0.028, 0.034, 0.006), NOIR, { x: s * 0.178, y: 0.104, z: 0.034, ry: -s * 0.3 });
       // rétroviseur
       noir.tube([[s * 0.185, 0.115, 0.05], [s * 0.21, 0.165, 0.03], [s * 0.262, 0.212, 0.0], [s * 0.3, 0.232, -0.012]], 0.0062, NOIR, 18, 8);
-      noir.ajout(bloc(0.128, 0.07, 0.024, 0.03, 0.009), NOIR, { x: s * 0.338, y: 0.242, z: -0.012, ry: -s * 0.24, rz: s * 0.1 });
+      noir.ajout(bloc(0.128, 0.07, 0.024, 0.0305, 0.009, 10), NOIR, { x: s * 0.338, y: 0.242, z: -0.012, ry: -s * 0.24, rz: s * 0.1 });
       if (mats.miroir) { // reflet du ciel dans le rétroviseur
         c = new THREE.ShapeGeometry(rond(0.112, 0.054, 0.024), 8); var pu = c.attributes.position, uu = c.attributes.uv, iu; for (iu = 0; iu < pu.count; iu++) uu.setXY(iu, 0.3 + s * 0.12 - pu.getX(iu) * 1.1, 0.13 + pu.getY(iu) * 3.4);
-        c = new THREE.Mesh(c, mats.miroir); c.position.set(s * 0.3373, 0.242, 0.0012); c.rotation.set(0, -s * 0.24, s * 0.1, 'YXZ'); this.pivot.add(c);
+        c.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s * 0.3373, 0.242, 0.0024), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -s * 0.24, s * 0.1, 'YXZ')), new THREE.Vector3(1, 1, 1))); miroirs.push(c);
       }
       // câbles
       noir.tube([[s * 0.19, 0.096, 0.03], [s * 0.17, 0.1, -0.04], [s * 0.12, 0.05, -0.09], [s * 0.07, -0.05, -0.1], [s * 0.05, -0.2, -0.1]], 0.0046, NOIR, 26, 7);
       noir.tube([[s * 0.205, 0.088, 0.05], [s * 0.15, 0.03, 0.045], [s * 0.08, -0.02, 0.0], [s * 0.05, -0.12, -0.06]], 0.0038, [0.8, 0.8, 0.85], 22, 7);
     }, this);
-    // Pattes du pilote sur les poignées
+    // Pattes et manches du pilote, à part : il lâche le guidon pendant une figure
+    var bras = new Atelier();
     var poil = lin(perso.poil), man = lin(perso.manche), serre = perso.id === 'raptor', griffe = perso.id === 'leo' || perso.id === 'tigrou' || perso.id === 'barnabe' || perso.id === 'croc' || serre;
     [-1, 1].forEach(function (s) {
       var i, x = s * 0.33, y = 0.098, z = 0.109;
-      mat.ajout(new THREE.SphereGeometry(1, 14, 10), poil, { x: x, y: y + 0.012, z: z + 0.012, e: [0.056, 0.036, 0.042], ry: -s * 0.33 });
+      bras.ajout(new THREE.SphereGeometry(1, 26, 18), poil, { x: x, y: y + 0.013, z: z + 0.012, e: [0.059, 0.039, 0.045], ry: -s * 0.33 });
       for (i = 0; i < (serre ? 3 : 4); i++) {
         var u = -0.04 + i * (serre ? 0.038 : 0.0265), bx = x + s * u, bz = z + u * 0.33;
-        mat.tube([[bx, y + 0.032, bz + 0.012], [bx, y + 0.036, bz - 0.018], [bx, y + 0.012, bz - 0.036], [bx, y - 0.016, bz - 0.028]], serre ? 0.0115 : 0.0155, poil, 8, 8);
-        if (griffe) mat.barre([bx, y - 0.012, bz - 0.034], [bx, y - 0.034, bz - 0.022], 0.008, serre ? [0.16, 0.14, 0.15] : [1, 0.98, 0.9], 0.0008, 6);
+        bras.tube([[bx, y + 0.032, bz + 0.012], [bx, y + 0.036, bz - 0.018], [bx, y + 0.012, bz - 0.036], [bx, y - 0.016, bz - 0.028]], serre ? 0.0115 : 0.0158, poil, 12, 12); [[0.032, 0.012], [-0.016, -0.028]].forEach(function (q) { bras.ajout(new THREE.SphereGeometry(serre ? 0.0115 : 0.0158, 12, 9), poil, { x: bx, y: y + q[0], z: bz + q[1] }); }); // bouts de doigts ronds
+        if (griffe) bras.barre([bx, y - 0.012, bz - 0.034], [bx, y - 0.034, bz - 0.022], 0.008, serre ? [0.16, 0.14, 0.15] : [1, 0.98, 0.9], 0.0008, 6);
       }
-      mat.tube([[x - s * 0.045, y + 0.014, z + 0.02], [x - s * 0.062, y + 0.004, z - 0.002], [x - s * 0.058, y - 0.012, z - 0.018]], 0.0145, poil, 8, 8);
-      mat.barre([x + s * 0.012, y + 0.008, z + 0.036], [x + s * 0.13, y - 0.13, z + 0.42], 0.036, man, 0.085, 14); mat.barre([x + s * 0.01, y + 0.012, z + 0.03], [x + s * 0.016, y + 0.006, z + 0.05], 0.041, perso.id === 'reynard' || perso.id === 'tigrou' ? [1, 0.78, 0.15] : man, 0.043, 14);
+      bras.tube([[x - s * 0.045, y + 0.014, z + 0.02], [x - s * 0.062, y + 0.004, z - 0.002], [x - s * 0.058, y - 0.012, z - 0.018]], 0.0152, poil, 12, 12); [[-0.045, 0.014, 0.02], [-0.058, -0.012, -0.018]].forEach(function (q) { bras.ajout(new THREE.SphereGeometry(0.0152, 12, 9), poil, { x: x + s * q[0], y: y + q[1], z: z + q[2] }); });
+      bras.barre([x + s * 0.012, y + 0.008, z + 0.036], [x + s * 0.13, y - 0.13, z + 0.42], 0.036, man, 0.085, 28); bras.barre([x + s * 0.01, y + 0.012, z + 0.03], [x + s * 0.02, y + 0.004, z + 0.056], 0.0415, perso.id === 'reynard' || perso.id === 'tigrou' ? [1, 0.78, 0.15] : man, 0.0445, 28);
     });
     // Poire klaxon
-    metal.barre([-0.15, 0.105, 0.03], [-0.15, 0.15, -0.01], 0.008, OR, 0.012, 10); metal.barre([-0.15, 0.15, -0.01], [-0.15, 0.166, -0.05], 0.012, OR, 0.034, 16); var po = new Atelier(); po.ajout(new THREE.SphereGeometry(0.027, 14, 10), [0.9, 0.12, 0.14], { e: [1, 1, 1.25] }); po = po.fin();
-    this.poire = new THREE.Group(); this.poire.add(new THREE.Mesh(po, mats.peinture), new THREE.Mesh(contour(po, 0.0022), mats.encreG)); this.poire.position.set(-0.15, 0.112, 0.052); this.pivot.add(this.poire);
+    metal.barre([-0.15, 0.105, 0.03], [-0.15, 0.15, -0.01], 0.008, OR, 0.012, 10); metal.barre([-0.15, 0.15, -0.01], [-0.15, 0.166, -0.05], 0.012, OR, 0.034, 28); var po = new Atelier(); po.ajout(new THREE.SphereGeometry(0.027, 24, 16), [0.9, 0.12, 0.14], { e: [1, 1, 1.25] }); po = po.fin();
+    this.poire = new THREE.Mesh(fondre(po, { m: 0.002, e: 0.0021, me: 0.005 }), mats.bd); po.dispose(); this.poire.position.set(-0.15, 0.112, 0.052); this.pivot.add(this.poire);
     // Bocal de frein
     noir.ajout(new THREE.CylinderGeometry(0.021, 0.019, 0.032, 20), [1.1, 1.05, 0.9], { x: 0.165, y: 0.142, z: 0.016 }); noir.ajout(new THREE.CylinderGeometry(0.023, 0.023, 0.009, 20), NOIR, { x: 0.165, y: 0.161, z: 0.016 });
     // Contacteur
@@ -132,33 +165,42 @@ var MOTO = (function () {
     peint.ajout(tf, k, { x: 0, y: 0.03, z: -0.14, e: [0.165, 0.088, 0.13] });
     peint.ajout(new THREE.SphereGeometry(1, 20, 12, 0, 6.2832, 0, 1.5708), [0.95, 0.95, 0.95], { x: 0, y: 0.0325, z: -0.139, e: [0.03, 0.089, 0.131] });
     // Tableau de bord
-    noir.ajout(bloc(0.178, 0.104, 0.02, 0.014, 0.005), NOIR, { y: 0.128, z: -0.072, rx: -0.62 });
+    noir.ajout(bloc(0.18, 0.106, 0.02, 0.022, 0.005, 8), NOIR, { y: 0.128, z: -0.072, rx: -0.62 });
     noir.ajout(bloc(0.05, 0.03, 0.05, 0.006), NOIR, { y: 0.09, z: -0.075, rx: -0.62 });
-    this.metal = new THREE.Mesh(metal.fin(), mats.metal); this.noir = new THREE.Mesh(noir.fin(), mats.noir); this.peint = new THREE.Mesh(peint.fin(), mats.peinture); this.pattes = new THREE.Mesh(mat.fin(), mats.bd);
-    this.pivot.add(this.metal, this.noir, this.peint, this.pattes);
-    [this.metal, this.peint, this.pattes].forEach(function (m) { this.pivot.add(new THREE.Mesh(contour(m.geometry, 0.0022), mats.encreG)); }, this);
+    // Deux maillages suffisent, contour encré compris : le métal, et tout le reste
+    metal = metal.fin(); mat = mat.fin(); this.pivot.add(new THREE.Mesh(fondre(metal, { m: petit ? 0.0095 : 0.0023, e: 0.0021, me: petit ? 0.022 : 0.0085 }), mats.metal), new THREE.Mesh(fondre(mat, { m: petit ? 0.0088 : 0.0025, e: 0.0021, me: petit ? 0.017 : 0.0085 }), mats.bd)); metal.dispose(); mat.dispose();
+    bras = bras.fin(); this.bras = new THREE.Mesh(fondre(bras, { m: petit ? 0.0076 : 0.0028, arete: 0, e: 0.0021, me: petit ? 0.0105 : 0.007 }), mats.bd); bras.dispose(); this.g.add(this.bras);
+    if (miroirs.length) this.pivot.add(new THREE.Mesh(assembler(miroirs), mats.miroir));
     // Autocollant du pilote sur la tête de fourche
     var ps = new THREE.PlaneGeometry(0.072, 0.072), uv = uvVisage(perso.id), au = ps.attributes.uv; au.setXY(0, uv[0], uv[3]); au.setXY(1, uv[2], uv[3]); au.setXY(2, uv[0], uv[1]); au.setXY(3, uv[2], uv[1]);
     ps = new THREE.Mesh(ps, mats.visages); ps.position.set(0, 0.052, 0.082); ps.rotation.x = -0.5; ps.renderOrder = 6; this.pivot.add(ps);
-    // Écran du compteur
-    this.toile = TEX.toile(256, 144); this.ctx = this.toile.getContext('2d'); this.tex = TEX.texture(this.toile, false, false, { net: true });
-    var ec = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.09), new THREE.MeshBasicMaterial({ map: this.tex, fog: false })); ec.position.set(0, 0.1367, -0.0593); ec.rotation.x = -0.62; this.pivot.add(ec); this.ecran = ec;
-    // Bulle fumée
-    var bu = new THREE.CylinderGeometry(0.13, 0.17, 0.12, 24, 4, true, Math.PI * 0.62, Math.PI * 0.76); var bm = new THREE.Mesh(bu, mats.bulle); bm.position.set(0, 0.135, -0.09); bm.scale.set(1, 1, 0.7); bm.rotation.x = -0.42; bm.renderOrder = 5; this.pivot.add(bm); this.bulle = bm;
-    this.t = 0; this.couleur = couleur;
+    this.ecran = cadran(couleur); this.pivot.add(this.ecran); this.vu = ''; this.couleur = couleur;
   }
-  Guidon.prototype.compteur = function (kmh, regime, rapport, turbo, tour) {
-    var g = this.ctx, i, pol = '"Luckiest Guy","Roboto Condensed",sans-serif';
-    g.fillStyle = '#07090c'; g.fillRect(0, 0, 256, 144);
-    for (i = 0; i < 24; i++) { g.fillStyle = i / 24 < regime ? (turbo ? '#4fd8ff' : i > 19 ? '#ff3b30' : i > 15 ? '#ffc22e' : '#eef3f6') : '#23282e'; g.fillRect(12 + i * 9.8, 10, 7.4, 18 + (i > 15 ? 5 : 0)); }
-    g.textBaseline = 'alphabetic'; g.fillStyle = '#ffffff'; g.textAlign = 'right'; g.font = '400 92px ' + pol; g.fillText(String(kmh), 172, 120);
-    g.fillStyle = '#9aa6b0'; g.font = '400 19px ' + pol; g.textAlign = 'left'; g.fillText('km/h', 182, 118);
-    g.fillStyle = this.couleur; g.fillRect(182, 44, 60, 46); g.fillStyle = '#fff'; g.font = '400 40px ' + pol; g.textAlign = 'center'; g.fillText(rapport, 211, 82);
-    g.fillStyle = '#9aa6b0'; g.font = '400 15px ' + pol; g.textAlign = 'left'; g.fillText(tour, 14, 138);
-    this.tex.needsUpdate = true;
+  // Compteur : chiffres recopiés d'une planche commune. Rien n'est redessiné ni renvoyé à la carte graphique pendant la course, à part quelques coordonnées.
+  var CHIFFRES = null, CAR = '0123456789N';
+  function planche() {
+    if (CHIFFRES) return CHIFFRES; var c = TEX.toile(512, 128), g = c.getContext('2d'), i; g.fillStyle = '#fff'; g.fillRect(0, 96, 32, 32); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = '400 78px "Luckiest Guy","Roboto Condensed",sans-serif'; for (i = 0; i < CAR.length; i++) g.fillText(CAR.charAt(i), i * 46 + 23, 70);
+    g.font = '400 27px "Luckiest Guy","Roboto Condensed",sans-serif'; g.fillText('km/h', 110, 122); return CHIFFRES = TEX.texture(c, false, false, { net: true });
+  }
+  function uvCar(t) { var i = Math.max(0, CAR.indexOf(t)); return [(i * 46 + 1.5) / 512, 1 - 80 / 128, (i * 46 + 44.5) / 512, 1]; }
+  var PLEIN = [8 / 512, 8 / 128, 24 / 512, 24 / 128], NQ = 19;
+  function cadran(couleur) {
+    var g = new THREE.BufferGeometry(), P = [], I = [], i; for (i = 0; i < NQ; i++) I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    function q(x, y, w, h) { x = (x / 256 - 0.5) * 0.16; y = (0.5 - y / 144) * 0.09; w *= 0.16 / 256; h *= 0.09 / 144; P.push(x, y - h, 0, x + w, y - h, 0, x + w, y, 0, x, y, 0); }
+    q(0, 0, 256, 144); for (i = 0; i < 12; i++) q(12 + i * 19.6, 10, 15, i > 7 ? 24 : 19); for (i = 0; i < 3; i++) q(14 + i * 53, 40, 54, 94); q(178, 104, 72, 30); q(182, 44, 60, 52); q(190, 46, 44, 52);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(NQ * 8), 2)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(NQ * 12), 3)); g.setIndex(I);
+    var m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: planche(), vertexColors: true, transparent: true, fog: false, depthTest: false, depthWrite: false })); m.position.set(0, 0.1367, -0.0593); m.rotation.x = -0.62; m.renderOrder = 6;
+    m.q = function (i, uv, c) { var u = g.attributes.uv.array, k = g.attributes.color.array, j; u[i * 8] = u[i * 8 + 6] = uv[0]; u[i * 8 + 1] = u[i * 8 + 3] = uv[1]; u[i * 8 + 2] = u[i * 8 + 4] = uv[2]; u[i * 8 + 5] = u[i * 8 + 7] = uv[3]; for (j = 0; j < 4; j++) { k[i * 12 + j * 3] = c[0]; k[i * 12 + j * 3 + 1] = c[1]; k[i * 12 + j * 3 + 2] = c[2]; } };
+    m.q(0, PLEIN, [0.03, 0.035, 0.047]); m.q(16, [72 / 512, 0, 148 / 512, 32 / 128], [0.6, 0.65, 0.69]); m.q(17, PLEIN, lin(couleur)); return m;
+  }
+  var ETEINT = [0.14, 0.16, 0.18], VIF = [0.93, 0.95, 0.96], JAUNE = [1, 0.76, 0.18], ROUGE = [1, 0.23, 0.19], BLEU = [0.31, 0.85, 1], RIEN = [0.42, 0.1, 0.421, 0.101];
+  Guidon.prototype.compteur = function (kmh, regime, rapport, turbo) {
+    var n = Math.round(regime * 12), cle = kmh + rapport + n + turbo, i, e = this.ecran, t = String(kmh); if (cle === this.vu) return; this.vu = cle; while (t.length < 3) t = ' ' + t;
+    for (i = 0; i < 12; i++) e.q(1 + i, PLEIN, i < n ? (turbo ? BLEU : i > 9 ? ROUGE : i > 7 ? JAUNE : VIF) : ETEINT);
+    for (i = 0; i < 3; i++) e.q(13 + i, t.charAt(i) === ' ' ? RIEN : uvCar(t.charAt(i)), [1, 1, 1]); e.q(18, uvCar(rapport), [1, 1, 1]); e.geometry.attributes.uv.needsUpdate = e.geometry.attributes.color.needsUpdate = true;
   };
   Guidon.prototype.klaxon = function (k) { this.poire.scale.set(1 + k * 0.45, 1 - k * 0.55, 1 + k * 0.2); }; // on presse la poire
-  Guidon.prototype.liberer = function () { this.g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); this.tex.dispose(); this.ecran.material.dispose(); };
+  Guidon.prototype.liberer = function () { this.g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); this.ecran.material.dispose(); };
 
   // ---------- Moto complète avec pilote, vue de l'extérieur ----------
   var MODELES = {}; // un modèle par pilote, gardé d'une course à l'autre
@@ -186,7 +228,7 @@ var MOTO = (function () {
     a.ajout(new THREE.SphereGeometry(1, 14, 10), CH, { y: 0.98, z: -0.6, e: [0.125, 0.125, 0.12] }); a.ajout(new THREE.SphereGeometry(1, 12, 8), [1.7, 1.55, 0.9], { y: 0.98, z: -0.655, e: [0.1, 0.1, 0.075] });
     a.tube([[-0.42, 1.1, -0.26], [-0.33, 1.12, -0.38], [-0.14, 1.03, -0.42], [0, 1.0, -0.42], [0.14, 1.03, -0.42], [0.33, 1.12, -0.38], [0.42, 1.1, -0.26]], 0.017, CH, 14, 6);
     SILHOUETTE.ajouter(a, perso.id);
-    q = a.fin(); return { corps: q, encre: contour(q, 0.0125) };
+    q = a.fin(); var r = { pres: fondre(q, { m: 0.017, arete: 0, e: 0.013, me: 0.046 }), mi: fondre(q, { m: 0.066, arete: 0, e: 0.023, me: 0.12 }), loin: fondre(q, { m: 0.12, arete: 0 }) }; q.dispose(); return r; // trois niveaux de détail, choisis selon la distance
   }
   // Écusson à l'effigie du pilote, façon blouson de motard
   function ecusson(perso) {
@@ -198,7 +240,7 @@ var MOTO = (function () {
     var w = Math.min(170, g.measureText(nom).width) + 34, x = (256 - w - 58) / 2;
     g.fillStyle = '#17120f'; arrondi(g, x + 38, 14, w + 18, 52, 24); g.fill(); g.fillStyle = perso.couleur; arrondi(g, x + 38, 18, w + 14, 44, 20); g.fill();
     g.fillStyle = '#17120f'; g.beginPath(); g.arc(x + 38, 40, 37, 0, 7); g.fill(); g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(x + 38, 40, 33, 0, 7); g.fill();
-    if (image) { g.save(); g.beginPath(); g.arc(x + 38, 40, 33, 0, 7); g.clip(); g.drawImage(image, i % 3 * 192, Math.floor(i / 3) * 192, 192, 192, x + 1, 4, 74, 74); g.restore(); }
+    if (image) { g.save(); g.beginPath(); g.arc(x + 38, 40, 33, 0, 7); g.clip(); var cv = image.width / 3; g.drawImage(image, i % 3 * cv, Math.floor(i / 3) * cv, cv, cv, x + 1, 4, 74, 74); g.restore(); }
     g.strokeStyle = '#17120f'; g.lineWidth = 7; g.strokeText(nom, x + 82, 42, 170); g.fillStyle = '#fff'; g.fillText(nom, x + 82, 42, 170);
     return TEX.texture(c);
   }
@@ -206,11 +248,10 @@ var MOTO = (function () {
 
   function materiaux(th, jetables, ciel, visages) {
     function M(t, o) { var m = TEX.matcap(t, th); jetables.push(m); var x = new THREE.MeshMatcapMaterial(Object.assign({ matcap: m, vertexColors: true, fog: false }, o)); jetables.push(x); return x; }
-    var r = { metal: M('metal'), noir: M('caoutchouc'), peinture: M('peinture'), moto: M('bd', { fog: true }), bd: M('bd'), bulle: new THREE.MeshBasicMaterial({ color: '#10161c', transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false, fog: false }) };
-    r.encre = new THREE.MeshBasicMaterial({ color: '#17120f', side: THREE.BackSide }); r.encreG = new THREE.MeshBasicMaterial({ color: '#17120f', side: THREE.BackSide, fog: false });
-    r.visages = new THREE.MeshBasicMaterial({ map: visages, transparent: true, alphaTest: 0.1, fog: false }); r.dos = new THREE.MeshBasicMaterial({ map: visages, transparent: true, alphaTest: 0.35 }); jetables.push(r.encre, r.encreG, r.visages, r.dos);
+    var r = { metal: M('metal'), moto: M('bd', { fog: true }), bd: M('bd') };
+    r.visages = new THREE.MeshBasicMaterial({ map: visages, transparent: true, alphaTest: 0.1, fog: false }); r.dos = new THREE.MeshBasicMaterial({ map: visages, transparent: true, alphaTest: 0.35 }); jetables.push(r.visages, r.dos);
     if (ciel) { r.miroir = new THREE.MeshBasicMaterial({ map: ciel, color: '#dfe6ea', fog: false }); jetables.push(r.miroir); }
-    jetables.push(r.bulle); return r;
+    return r;
   }
-  return { Atelier: Atelier, contour: contour, Guidon: Guidon, modele: modele, ecusson: ecusson, arrondi: arrondi, etiquette: etiquette, materiaux: materiaux };
+  return { Atelier: Atelier, contour: contour, fondre: fondre, assembler: assembler, Guidon: Guidon, modele: modele, ecusson: ecusson, arrondi: arrondi, etiquette: etiquette, materiaux: materiaux };
 })();

@@ -4,7 +4,7 @@ var GEANTS = (function () {
   var B = C('#fffaf0'), N = C('#26202c'), J = C('#ffd22e'), O = C('#ff8a1c'), R = C('#f0353c'), RO = C('#ff5fa2'), V = C('#8f4fe0'), G = C('#4fbf4a');
   function sph(x, y, z, a, b, c, col, o) { T.ajout(new THREE.SphereGeometry(1, 18, 12), col, Object.assign({ x: x, y: y, z: z, e: [a, b, c] }, o)); }
   function cone(x, y, z, r, h, col, o) { T.ajout(new THREE.ConeGeometry(r, h, 9), col, Object.assign({ x: x, y: y, z: z }, o)); }
-  function boite(x, y, z, a, b, c, col, o) { T.ajout(new THREE.BoxGeometry(a, b, c), col, Object.assign({ x: x, y: y, z: z }, o)); }
+  function boite(x, y, z, a, b, c, col, o) { T.ajout(new Cube(a, b, c), col, Object.assign({ x: x, y: y, z: z }, o)); }
   function cyl(x, y, z, r1, r2, h, col, o) { T.ajout(new THREE.CylinderGeometry(r1, r2, h, 18), col, Object.assign({ x: x, y: y, z: z }, o)); }
   function yeux(y, z, e, r, sourcil) { [-1, 1].forEach(function (s) { sph(s * e, y, z, r, r * 1.15, r * 0.6, B); sph(s * e * 0.94, y - r * 0.1, z + r * 0.5, r * 0.45, r * 0.55, r * 0.3, N); if (sourcil) boite(s * e, y + r * 1.15, z + r * 0.35, r * 2.2, r * 0.5, r * 0.5, sourcil, { rz: s * 0.42 }); }); }
   function dents(y, z, l, n, t) { for (var i = 0; i < n; i++) cone((i - (n - 1) / 2) * l / n, y, z, t * 0.5, t, B, { rx: PI }); }
@@ -21,15 +21,15 @@ var GEANTS = (function () {
     espace: { tir: '#7dffb0', vol: 3, corps: function () { T.ajout(new THREE.SphereGeometry(1, 30, 12), C('#cfc6ff'), { y: 3, e: [5.2, 1.1, 5.2] }); T.ajout(new THREE.TorusGeometry(4.6, 0.42, 8, 34), RO, { y: 3, rx: PI / 2 }); for (var i = 0; i < 12; i++) sph(Math.cos(i * 0.524) * 4.4, 2.5, Math.sin(i * 0.524) * 4.4, 0.4, 0.4, 0.4, [J, C('#46e8ff'), RO][i % 3]); cyl(0, 1.7, 0, 1.6, 0.8, 0.9, N); }, tete: [0, 3.7, 0, function () { sph(0, 0.9, 0, 1.7, 1.5, 1.5, G); [-1, 1].forEach(function (s) { sph(s * 0.65, 1.1, 1.25, 0.42, 0.62, 0.25, N, { rz: s * -0.5 }); sph(s * 0.72, 1.35, 1.45, 0.12, 0.17, 0.08, B); T.barre([s * 0.6, 2.2, 0], [s * 1.1, 3.4, 0.1], 0.1, G, 0.08, 6); sph(s * 1.15, 3.6, 0.1, 0.32, 0.32, 0.32, RO); }); sph(0, 0.25, 1.35, 0.5, 0.16, 0.12, N); }], bras: [3.8, 2.6, 1.4, function () { T.tube([[0, 0, 0], [1, -0.8, 0.6], [1.2, -2, 1]], 0.22, C('#8a7ff0'), 12, 7); [-1, 0, 1].forEach(function (s) { T.barre([1.2, -2, 1], [1.2 + s * 0.5, -3, 1.3], 0.15, J, 0.05, 6); }); }] }
   };
   function construire(th) {
-    var D = M[th], o = {}; function piece(f) { T = new MOTO.Atelier(); f(); var g = T.fin(); return { corps: g, encre: MOTO.contour(g, 0.09) }; }
+    var D = M[th], o = {}; function piece(f) { T = new MOTO.Atelier(); f(); var g = T.fin(), r = { corps: MOTO.fondre(g, { m: 0.1, arete: 0, e: 0.085, me: 0.19 }) }; g.dispose(); return r; }
     o.corps = piece(D.corps); o.tete = piece(D.tete[3]); o.tetePos = D.tete.slice(0, 3); o.bras = piece(D.bras[3]); o.brasPos = D.bras.slice(0, 3); o.tir = D.tir; o.vol = D.vol || 0; return o;
   }
   return { construire: construire };
 })();
 
 Monde.prototype.creerBoss = function (matV, matN) {
-  var F = GEANTS.construire(this.piste.def.theme), self = this, G = new THREE.Group(), I = new THREE.Group(), tete = new THREE.Group(), bras = [], TI = [], i; [F.corps, F.tete, F.bras].forEach(function (p) { self.garder(p.corps); self.garder(p.encre); });
-  function poser(p, P) { P.add(new THREE.Mesh(p.corps, matV), new THREE.Mesh(p.encre, matN)); } poser(F.corps, I); poser(F.tete, tete); tete.position.fromArray(F.tetePos); I.add(tete);
+  var F = GEANTS.construire(this.piste.def.theme), self = this, G = new THREE.Group(), I = new THREE.Group(), tete = new THREE.Group(), bras = [], TI = [], i; [F.corps, F.tete, F.bras].forEach(function (p) { self.garder(p.corps); });
+  function poser(p, P) { P.add(new THREE.Mesh(p.corps, matV)); } poser(F.corps, I); poser(F.tete, tete); tete.position.fromArray(F.tetePos); I.add(tete);
   [1, -1].forEach(function (s) { var b = new THREE.Group(), z = new THREE.Group(); poser(F.bras, z); if (s < 0) z.rotation.y = 0; b.add(z); b.position.set(F.brasPos[0] * s, F.brasPos[1], F.brasPos[2]); b.scale.x = s; I.add(b); bras.push(b); }); // l'autre bras est un miroir
   G.add(I); G.rotation.order = 'YXZ'; G.visible = false; this.scene.add(G);
   var gt = this.garder(new THREE.SphereGeometry(0.85, 12, 9)), mt = this.garder(new THREE.MeshBasicMaterial({ color: F.tir })), ge = this.garder(new THREE.SphereGeometry(1, 12, 9)), cc = TEX.toile(128, 128), g = cc.getContext('2d'); [[62, TEX.ENCRE], [57, '#ff3f55'], [42, '#fff6dc'], [29, '#ff3f55'], [14, '#fff6dc']].forEach(function (q) { g.fillStyle = q[1]; g.beginPath(); g.arc(64, 64, q[0], 0, 7); g.fill(); });

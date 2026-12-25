@@ -120,3 +120,21 @@ var VOIX = {
   'pouvoir:reynard': [[3563803, 24177, 4806, "Reynard a disparu ! Et le revoilà devant ! Quel renard, celui-là !"]],
   'pouvoir:rambo': [[3587980, 20232, 4006, "Rambo charge, tête baissée ! Écartez-vous, ou apprenez à voler !"]]
 };
+// Phrase dite par chaque pilote quand un joueur touche sa carte : même format, dans lib/radio/pilotes.bin (mêmes textes dans pad/pad.js)
+var PHRASES = {
+  leo: [0, 18556, 3106, "Le roi de la route, c'est moi ! Inclinez-vous !"],
+  lupo: [18556, 22158, 3606, "Ahouuu ! Ce soir, la route appartient à la meute !"],
+  raptor: [40714, 13201, 2120, "Attachez vos ceintures : moi, je décolle !"],
+  tigrou: [53915, 19096, 3106, "Tranquille ! Je gagne la course sans éclater ma bulle."],
+  kong: [73011, 16251, 2645, "Qui a touché à mes bananes ? Personne ne bouge !"],
+  croc: [89262, 22085, 3706, "J'ai les crocs ! Et ce midi, je mange du bitume."],
+  barnabe: [111347, 30528, 5106, "Je gagne d'abord, je goûte après. Quoique... non, je goûte d'abord !"],
+  reynard: [141875, 18635, 3106, "Trop tard, je suis déjà devant. Tu ne m'as même pas vu passer !"],
+  rambo: [160510, 23179, 3806, "Tête baissée, gaz à fond ! Qui veut se frotter à mes cornes ?"]
+};
+var PILOTE_PARLE = (function () {
+  var octets = null, demande = false;
+  function ouvrir(suite) { if (octets) { if (suite) suite(); return; } if (demande) return; demande = true; fetch('/lib/radio/pilotes.bin').then(function (r) { return r.arrayBuffer(); }).then(function (b) { octets = b; if (suite) suite(); }).catch(function () { demande = false; }); }
+  function dire(id) { var v = PHRASES[id]; if (!v) return; RADIO.ceder(v[2] / 1000); ouvrir(function () { SON.parler(octets.slice(v[0], v[0] + v[1]), v[2] / 1000, 1); }); }
+  return { ouvrir: ouvrir, dire: dire };
+})();

@@ -65,7 +65,7 @@ function compiler(L, scene, par) { // étapes : au plus "par" nouveaux programme
 }
 // Tout est envoyé à la carte graphique avant le départ, par lots : plus d'arrêt quand un décor apparaît ou quand la vue se retourne
 function chauffer() {
-  var L = feuilles(monde.scene, cam, []), E, V = [], lots = [[]], poids = 0, total = 0; guidons.forEach(function (g) { feuilles(g.g, camG, L); }); L.forEach(function (f) { if (f.c === camG) f.s = scG; f.n = f.o.geometry ? f.o.geometry.attributes.position.count : 4; total += f.n; });
+  var L = feuilles(monde.scene, cam, []), E, V = [], lots = [[]], poids = 0, total = 0; guidons.forEach(function (g) { feuilles(g.g, camG, L); if (g.calque) feuilles(g.calque, camG, L); }); L.forEach(function (f) { if (f.c === camG) f.s = scG; f.n = f.o.geometry ? f.o.geometry.attributes.position.count : 4; total += f.n; });
   E = compiler(L, null, 3); L.forEach(function (f) { if (poids > total / 9) { lots.push([]); poids = 0; } lots[lots.length - 1].push(f); poids += f.n; });
   E.push(function () { [monde.scene, scG].forEach(function (s) { s.traverse(function (o) { V.push([o, o.visible, o.frustumCulled, o.layers.mask]); o.visible = true; o.frustumCulled = false; }); }); L.forEach(function (f) { f.o.layers.mask = 2; }); EFX.chauffer(true); });
   lots.forEach(function (T) { E.push(function () {
@@ -80,17 +80,17 @@ function repeter() {
   if (CHG.repete || CHG.arreter || enCharge || !monde || course || window.ESSAI) return;
   var M = monde, av = M.scene.children.slice(), p = persoDe('raptor'), g = null, jete = [], jeton = chargement, jc = [], fini = false, E = [];
   function nettoyer() {
-    if (fini) return; fini = true; CHG.arreter = null; M.scene.children.slice().forEach(function (o) { if (av.indexOf(o) < 0) M.scene.remove(o); }); EFX.retirer(); if (g) { scG.remove(g.g); g.liberer(); } jeter(jete); jeter(jc);
+    if (fini) return; fini = true; CHG.arreter = null; M.scene.children.slice().forEach(function (o) { if (av.indexOf(o) < 0) M.scene.remove(o); }); EFX.retirer(); if (g) { scG.remove(g.g); g.liberer(); if (g.calque) { g.calque.geometry.dispose(); g.calque.material.dispose(); } } jeter(jete); jeter(jc);
   }
   CHG.arreter = function () { nettoyer(); chargement++; };
   E.push(function () {
-    var o = { s: 60, d: 0, k: 0, r: 1 }, m = M.meteo, pl = M.pluie; [M.creerBonus, M.creerObstacle, M.creerRampe, M.creerMissile, M.creerFlaque, M.creerOmbre].forEach(function (f) { f(o); }); M.creerRampe({ s: 60, d: 0, delta: 1 }); if (M.creerPhare) M.creerPhare();
+    var o = { s: 60, d: 0, k: 0, r: 1 }, m = M.meteo, pl = M.pluie; M.poserFleches([o]); M.poserBandes([o]); [M.creerBonus, M.creerObstacle, M.creerRampe, M.creerMissile, M.creerFlaque, M.creerOmbre].forEach(function (f) { f(o); }); M.creerRampe({ s: 60, d: 0, delta: 1 }); if (M.creerPhare) M.creerPhare();
     M.poserMares([o]); if (!pl) { M.meteo = 'pluie'; M.averse(); M.meteo = m; M.pluie = pl; } EFX.installer(M);
   });
-  E.push(function () { creerCorps({ nom: 'A', perso: p }, jc); }, function () { g = creerGuidon(p); });
+  E.push(function () { creerCorps({ nom: 'A', perso: p }, jc); }, function () { g = creerGuidon(p); g.calque = EFX.calque(); });
   E.push(function () {
-    var L = feuilles(M.scene, cam, []); M.scene.children.forEach(function (o) { if (av.indexOf(o) < 0) o.traverse(function (q) { q.visible = false; }); }); feuilles(g.g, camG, []).forEach(function (f) { f.s = scG; L.push(f); }); jete = M.jetables.splice(M.base);
-    compiler(L, null, 1).forEach(function (f) { E.push(f); }); E.push(function () { CHG.repete = true; nettoyer(); }); EFX.dessins().forEach(function (f) { E.push(f); }); PERSOS.forEach(function (q) { E.push(function () { MOTO.modele(q); }); });
+    var L = feuilles(M.scene, cam, []); M.scene.children.forEach(function (o) { if (av.indexOf(o) < 0) o.traverse(function (q) { q.visible = false; }); }); feuilles(g.g, camG, []).concat(feuilles(g.calque, camG, [])).forEach(function (f) { f.s = scG; L.push(f); }); jete = M.jetables.splice(M.base);
+    compiler(L, null, 1).forEach(function (f) { E.push(f); }); E.push(function () { CHG.repete = true; nettoyer(); }); PERSOS.forEach(function (q) { E.push(function () { MOTO.modele(q); }); });
   });
   enchainer(E, { jeton: jeton, vite: function () { return false; }, abandon: nettoyer, fini: nettoyer });
 }

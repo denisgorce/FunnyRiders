@@ -17,8 +17,8 @@ var SILHOUETTE = (function () {
   function C(h, f) { var v = parseInt(h.slice(1), 16); f = f || 1; return [(v >> 16) / 255 * f, ((v >> 8) & 255) / 255 * f, (v & 255) / 255 * f]; }
   var NOIR = C('#26242b'), BLANC = C('#fff8ea'), GRIS = C('#8a8d98'), CHROME = C('#c9d2dc'), CUIR = C('#6e3f22'), VERRE = C('#a9e0f5'), DENT = C('#ffffff');
   var T; // atelier en cours
-  function sph(x, y, z, a, b, c, col, rx, ry, rz, d) { T.ajout(new THREE.SphereGeometry(1, d || (Math.max(a, b, c) > 0.12 ? 12 : 8), d ? d * 0.7 | 0 : Math.max(a, b, c) > 0.12 ? 8 : 5), col, { x: x, y: y, z: z, e: [a, b, c], rx: rx, ry: ry, rz: rz }); }
-  function demi(x, y, z, a, b, c, col, rx, ouv) { T.ajout(new THREE.SphereGeometry(1, 16, 8, 0, 6.2832, 0, ouv || 1.62), col, { x: x, y: y, z: z, e: [a, b, c], rx: rx }); }
+  function sph(x, y, z, a, b, c, col, rx, ry, rz, d) { T.ajout(new THREE.SphereGeometry(1, d || (Math.max(a, b, c) > 0.12 ? 18 : 11), d ? d * 0.7 | 0 : Math.max(a, b, c) > 0.12 ? 12 : 7), col, { x: x, y: y, z: z, e: [a, b, c], rx: rx, ry: ry, rz: rz }); }
+  function demi(x, y, z, a, b, c, col, rx, ouv) { T.ajout(new THREE.SphereGeometry(1, 22, 11, 0, 6.2832, 0, ouv || 1.62), col, { x: x, y: y, z: z, e: [a, b, c], rx: rx }); }
   function cone(p, q, r, col, n) { T.barre(p, q, r, col, 0.001, n || 7); } // pointe vers q
   function membre(p, q, r, col) { T.membre(p, q, r, col); }
   function tube(pts, r, col, n, c) { T.tube(pts, r, col, n || 10, c || 6); }

@@ -1,6 +1,8 @@
 // Météo : teinte générale, phares la nuit, précipitations, flaques. Un seul réglage partagé par tous les matériaux du décor.
+var VIF = '1.26'; // saturation des couleurs du jeu (1.0 : couleurs d'origine)
 var AMB = { uA: { value: new THREE.Vector3(1, 1, 1) }, uP: { value: 0 } };
-function ambiance(sh) { // ajoutée à chaque matériau soumis à la brume
+function ambiance(sh) { // ajoutée à chaque matériau : couleurs vives partout, brume et météo pour le décor
+  if (!sh.vif) { sh.vif = 1; sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\nfloat gv = dot(gl_FragColor.rgb, vec3(0.3, 0.55, 0.15)); gl_FragColor.rgb = clamp(mix(vec3(gv), gl_FragColor.rgb, ' + VIF + ') * 1.03, 0.0, 1.0);'); }
   if (sh.fragmentShader.indexOf('#include <fog_fragment>') < 0) return; sh.uniforms.uA = AMB.uA; sh.uniforms.uP = AMB.uP;
   sh.vertexShader = 'varying vec2 vPh;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvPh = mvPosition.xy;\n#endif');
   sh.fragmentShader = 'varying vec2 vPh; uniform vec3 uA; uniform float uP;\n' + sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\nfloat fc = 0.0; if (uP > 0.0) { vec2 q = vPh / max(vFogDepth, 0.5) - vec2(0.0, -0.05); fc = (1.0 - smoothstep(0.3, 1.0, length(q * vec2(1.0, 1.75)))) * (1.0 - smoothstep(20.0, 130.0, vFogDepth)) * uP; }\ngl_FragColor.rgb *= mix(uA, vec3(1.08, 1.02, 0.88), fc);\n#endif\n#include <fog_fragment>');

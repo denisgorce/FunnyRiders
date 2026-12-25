@@ -54,6 +54,18 @@ h2{font-size:5rem;line-height:1;text-transform:uppercase;color:var(--jaune);text
 .cartes .perso{height:12.5rem}
 .cartes .sticker{height:12.9rem;left:58%}
 .cartes .eclat{left:-1.7rem;top:3.4rem}
+.pw{position:absolute;left:-.6rem;bottom:1.5rem;display:flex;align-items:center;gap:.4rem;font-style:normal;font-weight:800;font-size:1.6rem;line-height:1;padding:.4rem .9rem .25rem .5rem;background:var(--violet);border:.25rem solid var(--encre);border-radius:1rem;white-space:nowrap}
+.pw svg{width:2rem;height:2rem;margin-top:-.2rem}
+.regarde{flex-wrap:wrap;display:flex;gap:1rem;align-items:center;background:var(--violet);border:.32rem solid var(--encre);border-radius:1.6rem;padding:.8rem 1.1rem;line-height:1.1}
+.regarde>span:last-child{flex:1;min-width:0}
+.serre .regarde{padding:.6rem .8rem;gap:.7rem}.serre .regarde q{font-size:1.45rem;padding:.5rem .8rem .35rem;margin-bottom:.35rem}.serre .regarde b{font-size:1.7rem}.serre .regarde span span{font-size:1.35rem}
+.regarde q{position:relative;flex:0 0 100%;box-sizing:border-box;quotes:none;background:#fff;color:var(--encre);border:.3rem solid var(--encre);border-radius:1.5rem;padding:.8rem 1.2rem .6rem;margin-bottom:.5rem;font-weight:800;font-size:1.75rem;line-height:1.12;text-align:center;animation:dit .35s cubic-bezier(.2,1.6,.4,1)}
+.regarde q::after{content:"";position:absolute;left:3.2rem;bottom:-1rem;width:1.4rem;height:1.4rem;background:#fff;border:solid var(--encre);border-width:0 .3rem .3rem 0;transform:rotate(45deg) skew(12deg,12deg);border-radius:0 0 .35rem 0}
+@keyframes dit{from{transform:scale(.6)}}
+.regarde b{display:block;font:400 2rem/1 "Luckiest Guy",sans-serif;color:var(--jaune)}
+.regarde span span{display:block;font-size:1.6rem}
+.serre .carteqr header,.serre .carteqr p:last-child{display:none}.serre .attend{display:none}.galerie.serre aside{padding-top:1.6rem;gap:1rem}.galerie.serre .carteqr svg{width:11rem;height:11rem;margin:.5rem auto .1rem}
+.vise .fond{border-color:var(--jaune);box-shadow:0 0 0 .3rem var(--encre),0 0 0 .8rem #fff}
 .galerie aside{width:22rem;display:flex;flex-direction:column;gap:1rem;padding-top:5.4rem}
 .bulle{background:#fff;color:var(--encre);border:.32rem solid var(--encre);border-radius:1.6rem;padding:.9rem 1.4rem;font-weight:800;font-size:1.9rem;line-height:1.12;text-align:center}
 .attend{text-align:center;font-weight:800;color:#063a42;font-size:1.7rem;min-height:4.2rem}
@@ -145,7 +157,7 @@ h2{font-size:5rem;line-height:1;text-transform:uppercase;color:var(--jaune);text
 .barre{height:2rem;background:rgba(6,58,66,.5);border:.32rem solid var(--encre);border-radius:1rem;overflow:hidden}
 .barre i{display:block;height:100%;width:100%;transform:translateX(-100%);transition:transform .4s linear;will-change:transform;background:repeating-linear-gradient(115deg,#ffcf3f 0 2rem,#ff4f9a 2rem 4rem)}
 
-.visage{display:inline-block;width:3.5rem;height:3.5rem;border-radius:50%;background:var(--creme) url(/lib/avatars/visages.webp) 0 0/300% 300%;border:.22rem solid var(--encre);vertical-align:middle;flex:none}
+.visage{display:inline-block;width:3.5rem;height:3.5rem;border-radius:50%;background:var(--creme) url(/lib/avatars/visages.webp?v=2) 0 0/300% 300%;border:.22rem solid var(--encre);vertical-align:middle;flex:none}
 table{border-collapse:separate;border-spacing:0 .4rem;width:100%;margin-top:.6rem}
 th{font-size:1.6rem;font-weight:800;color:#063a42;text-align:right;padding:0 1.4rem}
 td{font-size:2.1rem;font-weight:800;text-align:right;padding:.32rem 1.4rem;background:rgba(6,72,86,.78);font-variant-numeric:tabular-nums}
@@ -176,6 +188,7 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 /* Vue d'un joueur pendant la course ; --e = échelle selon le nombre de vues */
 .vue{position:absolute;overflow:hidden}
 .vue>*{position:absolute}
+.n2 .vue::after,.n3 .vue::after,.n4 .vue::after{content:"";position:absolute;left:.3rem;top:.3rem;right:.3rem;bottom:.3rem;border-radius:2.2rem;box-shadow:0 0 0 3rem var(--encre);pointer-events:none}
 .rang{left:calc(1.5rem*var(--e));top:calc(1rem*var(--e));padding-top:.22em;font-size:calc(5rem*var(--e));line-height:.85;color:var(--jaune);text-shadow:var(--trait)}
 .rang .n{font-size:calc(7rem*var(--e))}
 .rang .s{font-size:calc(2.4rem*var(--e));color:#fff;margin-left:.1em}
@@ -186,19 +199,11 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 .chrono .tr{font-size:calc(2.3rem*var(--e))}
 .chrono small{display:block;font-weight:800;font-size:calc(1.8rem*var(--e))}
 .pouv{position:absolute;z-index:3;left:calc(1.3rem*var(--e));top:calc(13.2rem*var(--e));width:calc(15.5rem*var(--e));height:calc(1.9rem*var(--e));background:rgba(23,18,15,.55);border:calc(.24rem*var(--e)) solid var(--encre);border-radius:1em;overflow:visible}
-.pouv i{position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:linear-gradient(#ffe27a,#ff9a24);border-radius:1em}
+.pouv i{position:absolute;left:0;top:0;bottom:0;width:100%;transform:scaleX(var(--w,0));transform-origin:0 0;background:linear-gradient(#ffe27a,#ff9a24);border-radius:1em}
 .pouv svg{position:absolute;left:calc(-.7rem*var(--e));top:calc(-.75rem*var(--e));width:calc(2.9rem*var(--e));height:calc(2.9rem*var(--e))}
 .pouv em{position:absolute;left:calc(2.4rem*var(--e));right:.2rem;top:0;line-height:calc(1.55rem*var(--e));font-style:normal;font-weight:800;font-size:calc(1.3rem*var(--e));text-shadow:var(--traitfin);white-space:nowrap;overflow:hidden}
 .pouv.plein{animation:plein .5s ease-in-out infinite alternate}
-@keyframes plein{to{transform:scale(1.07);filter:brightness(1.25)}}
-.aura{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity .25s}
-.aura.on{opacity:1}
-.aura.tigrou{box-shadow:inset 0 0 calc(6rem*var(--e)) calc(1.6rem*var(--e)) rgba(255,143,208,.85),inset 0 0 0 calc(.6rem*var(--e)) #ffb8e2}
-.aura.barnabe{box-shadow:inset 0 0 calc(6rem*var(--e)) calc(1.4rem*var(--e)) rgba(255,207,46,.8),inset 0 0 0 calc(.6rem*var(--e)) #ffcf2e}
-.aura.rambo{box-shadow:inset 0 0 calc(7rem*var(--e)) calc(1.8rem*var(--e)) rgba(255,70,40,.85),inset 0 0 0 calc(.6rem*var(--e)) #ff5a3a}
-.danger i{left:0;right:0;width:100%;height:calc(1.9rem*var(--e));margin:0;background:repeating-linear-gradient(-45deg,#ffcf2e 0 calc(2rem*var(--e)),#17120f calc(2rem*var(--e)) calc(4rem*var(--e)));animation:danger .5s steps(5) infinite}
-.danger i:first-child{top:0;bottom:auto}.danger i:last-child{top:auto;bottom:0}
-@keyframes danger{to{background-position:calc(5.66rem*var(--e)) 0}}
+@keyframes plein{to{transform:scale(1.07)}}
 #radio{position:fixed;left:1.6rem;bottom:1.4rem;display:flex;align-items:flex-end;max-width:44rem;transform:translateY(16rem);transition:transform .32s cubic-bezier(.2,.9,.3,1.15);z-index:6;pointer-events:none}
 #radio.droite{left:auto;right:1.6rem;max-width:36rem;flex-direction:row-reverse}
 #radio.droite .coco{margin:0 0 0 -.9rem}
@@ -247,89 +252,9 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 .msg.on{opacity:1;transform:rotate(-3deg);transition:opacity 0s,transform .28s cubic-bezier(.2,1.9,.4,1)}
 .leve{left:50%;top:11%;transform:translateX(-50%) rotate(-2deg);background:var(--rose);border:calc(.28rem*var(--e)) solid var(--encre);border-radius:1.2em;font-weight:800;font-size:calc(1.9rem*var(--e));padding:.12em 1em 0;opacity:0;transition:opacity .15s;white-space:nowrap}
 .leve.on{opacity:1}
-.boue,.vitesse,.noir,.eclair,.garde{left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none}
-.boue{transition:opacity .5s;background-size:100% 100%}
-.boue.on{opacity:1;transition:none}
-.vitesse{transition:opacity .25s;background-size:100% 100%}
-.vitesse.on{opacity:.9}
-.noir{background:repeating-conic-gradient(from 0deg at 50% 50%,#ff4f9a 0 12deg,#ffcf3f 12deg 24deg);transform:scale(1.6) rotate(-40deg);transition:opacity .14s,transform .5s}
-.noir.on{opacity:1;transform:scale(1.6) rotate(20deg)}
-.eclair{background:#fff;transition:opacity .5s}
-.eclair.on{opacity:.9;transition:none}
-.garde{box-shadow:inset 0 0 0 calc(.45rem*var(--e)) #46c8ff,inset 0 0 0 calc(.75rem*var(--e)) var(--encre);transition:opacity .3s}
-.garde.on{opacity:1}
-/* Effets spéciaux : transform et opacity seulement, pour rester fluide sur une TV */
-.fxs,.fx,.feu,.lent{left:0;top:0;width:100%;height:100%;pointer-events:none}
-.fxs{z-index:2;overflow:hidden}
-.fx{position:absolute}
-.fx i,.fx b,.fx u{position:absolute;display:block;left:50%;top:45%;background-size:100% 100%}
-.fx b svg{display:block;width:100%;height:100%;overflow:visible}
-.fx u{width:calc(3.4rem*var(--e));height:calc(3.4rem*var(--e));margin:calc(-1.7rem*var(--e)) 0 0 calc(-1.7rem*var(--e));animation:gerbe .75s cubic-bezier(.1,.7,.3,1) both}
-@keyframes gerbe{from{transform:rotate(var(--a)) translateX(2rem) scale(.3)}60%{opacity:1}to{transform:rotate(var(--a)) translateX(var(--d)) rotate(260deg) scale(.7);opacity:0}}
-.prise>*{top:54%}
+.noir{left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none;background:var(--c);transition:opacity .16s}
+.noir.on{opacity:1}
 .rang,.qui,.chrono,.objet,.boucl{z-index:3}
-.halo{background:radial-gradient(ellipse at 50% 50%,transparent 54%,var(--k) 125%);animation:halo .7s ease-out both}
-@keyframes halo{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
-.flash{background:var(--k);animation:halo .26s both}
-.prise b{width:calc(11rem*var(--e));height:calc(11rem*var(--e));margin:calc(-5.5rem*var(--e)) 0 0 calc(-5.5rem*var(--e));animation:prise 1.05s both}
-@keyframes prise{0%{transform:scale(.1) rotate(-50deg)}16%{transform:scale(1.35) rotate(10deg)}26%{transform:scale(.92) rotate(-4deg)}34%,58%{transform:scale(1);opacity:1}94%{transform:translate(var(--x),var(--y)) scale(.42);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.42);opacity:0}}
-.prise i,.lance i{width:calc(36rem*var(--e));height:calc(36rem*var(--e));margin:calc(-18rem*var(--e)) 0 0 calc(-18rem*var(--e));animation:rayons .8s ease-out both}
-@keyframes rayons{0%{transform:scale(.1);opacity:1}45%{transform:scale(1) rotate(24deg);opacity:.95}100%{transform:scale(1.2) rotate(46deg);opacity:0}}
-.rare i{animation-duration:1.1s;width:calc(60rem*var(--e));height:calc(60rem*var(--e));margin:calc(-30rem*var(--e)) 0 0 calc(-30rem*var(--e))}
-.gonfle i,.pop i{width:calc(46rem*var(--e));height:calc(46rem*var(--e));margin:calc(-23rem*var(--e)) 0 0 calc(-23rem*var(--e));animation:gonfle .75s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes gonfle{0%{transform:scale(.05);opacity:1}60%{opacity:1}100%{transform:scale(1.9);opacity:0}}
-.pop i{animation:pop .3s ease-in both}
-@keyframes pop{0%{transform:scale(1.2);opacity:1}55%{transform:scale(1.05)}100%{transform:scale(1.7);opacity:0}}
-.lache b,.lance b{width:calc(13rem*var(--e));height:calc(13rem*var(--e));margin:calc(-6.5rem*var(--e)) 0 0 calc(-6.5rem*var(--e))}
-.lache b{animation:lache .62s ease-in both}
-@keyframes lache{0%{transform:scale(.3)}30%{transform:scale(1.1) rotate(-14deg)}100%{transform:translateY(34rem) scale(2) rotate(30deg)}}
-.lance b{animation:lance .56s cubic-bezier(.2,.5,.5,1) both}
-@keyframes lance{0%{transform:translateY(22rem) scale(1.7)}100%{transform:translateY(-1rem) scale(.06) rotate(900deg);opacity:1}}
-.lance i{animation:rayons .34s .5s ease-out both}
-.vortex i{width:150vh;height:150vh;margin:-75vh 0 0 -75vh;animation:vortex .8s ease-in-out both}
-@keyframes vortex{0%{transform:scale(.05) rotate(0);opacity:1}45%{transform:scale(1.1) rotate(300deg);opacity:.9}100%{transform:scale(1.9) rotate(520deg);opacity:0}}
-.inverse i{animation-direction:normal;animation-name:vortexi}
-@keyframes vortexi{0%{transform:scale(1.9) rotate(0);opacity:0}30%{transform:scale(1.1) rotate(-300deg);opacity:.9}100%{transform:scale(.02) rotate(-760deg);opacity:.9}}
-.perdu b{width:calc(6rem*var(--e));height:calc(6rem*var(--e));transform-origin:50% 50%;animation:perdu .85s ease-in both}
-.perdu i{left:-40%;top:-40%;width:180%;height:180%;animation:gonfle .8s both}
-@keyframes perdu{0%{transform:translate(-50%,-50%)}25%{transform:translate(-50%,-70%) rotate(-16deg)}100%{transform:translate(-50%,16rem) rotate(80deg) scale(.6);opacity:0}}
-.taches u{margin:0;animation:tache 1s cubic-bezier(.4,0,.8,.6) both}
-@keyframes tache{0%{transform:scale(2.2);opacity:0}9%{transform:scale(.86);opacity:1}15%{transform:scale(1.06)}20%,45%{transform:none;opacity:1}100%{transform:translateY(9rem) scale(.9,1.5);opacity:0}}
-.etourdi u{top:32%;width:calc(4.4rem*var(--e));height:calc(4.4rem*var(--e));animation:orbite 1s linear infinite}
-@keyframes orbite{0%{transform:translate3d(16rem,0,0)}12.5%{transform:translate3d(11.3rem,2.3rem,0) scale(1.15)}25%{transform:translate3d(0,3.2rem,0) scale(1.25)}37.5%{transform:translate3d(-11.3rem,2.3rem,0) scale(1.15)}50%{transform:translate3d(-16rem,0,0)}62.5%{transform:translate3d(-11.3rem,-2.3rem,0) scale(.75)}75%{transform:translate3d(0,-3.2rem,0) scale(.65)}87.5%{transform:translate3d(11.3rem,-2.3rem,0) scale(.75)}100%{transform:translate3d(16rem,0,0)}}
-.pan svg{position:absolute;top:34%;width:calc(25rem*var(--e));animation:pan .62s both;overflow:visible}
-.pan.dr svg{right:1%}
-.pan.ga svg{left:1%}
-@keyframes pan{0%{transform:scale(.1) rotate(-30deg)}22%{transform:scale(1.2) rotate(7deg)}34%,72%{transform:scale(1) rotate(-5deg);opacity:1}100%{transform:scale(1.15) rotate(-5deg);opacity:0}}
-.trainard b{left:auto;right:0;top:auto;bottom:24%;width:calc(12rem*var(--e));height:calc(12rem*var(--e));animation:trainard 3.05s linear both}
-@keyframes trainard{0%{transform:translateX(100%)}12%{transform:translateX(0) rotate(-7deg)}24%{transform:translateX(-90%) rotate(6deg)}36%{transform:translateX(-180%) rotate(-7deg)}48%{transform:translateX(-270%) rotate(6deg)}60%{transform:translateX(-360%) rotate(-7deg)}72%{transform:translateX(-450%) rotate(6deg)}84%{transform:translateX(-540%) rotate(-7deg)}96%{opacity:1}100%{transform:translateX(-660%);opacity:0}}
-.feu{opacity:0;background-size:100% 100%;transform-origin:50% 100%;transition:opacity .2s}
-.feu.on{opacity:1;animation:feu .16s infinite alternate}
-@keyframes feu{from{transform:scale(1.03,1)}to{transform:scale(1.1,1.1)}}
-.lent{opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 44%,#6fdc4f 122%);transition:opacity .25s}
-.lent.on{opacity:1}
-.boue.on{animation:claque .32s cubic-bezier(.2,.8,.3,1)}
-@keyframes claque{0%{transform:scale(1.7)}60%{transform:scale(.97)}100%{transform:none}}
-.chauffe{opacity:.012!important}
-.glu,.brume{left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:0}
-.glu{background-size:100% 100%;transform:scale(1.25);transition:opacity .3s,transform .35s cubic-bezier(.2,1.6,.4,1)}
-.glu.on{opacity:1;transform:none}
-.brume{transition:opacity .6s;overflow:hidden}
-.brume.on{opacity:.97;transition:opacity .25s}
-.brume u{position:absolute;width:calc(23rem*var(--e)*var(--z));height:calc(18.4rem*var(--e)*var(--z));margin:calc(-9.2rem*var(--e)*var(--z)) 0 0 calc(-11.5rem*var(--e)*var(--z));background-size:100% 100%}
-.brume.on u{animation:volute 3s ease-in-out infinite alternate}
-@keyframes volute{from{transform:translate3d(-3.4rem,1.6rem,0) scale(.86) rotate(-7deg)}to{transform:translate3d(3.4rem,-2.4rem,0) scale(1.12) rotate(8deg)}}
-.pan.milieu svg{left:50%;margin-left:calc(-12.5rem*var(--e))}
-.bordure{width:calc(5.5rem*var(--e));background:repeating-linear-gradient(-38deg,#ff3f55 0 calc(2rem*var(--e)),#fff6dc calc(2rem*var(--e)) calc(4rem*var(--e)));animation:bordure .42s steps(6) both}
-.bordure.ga{border-right:.4rem solid var(--encre)}
-.bordure.dr{left:auto;right:0;border-left:.4rem solid var(--encre)}
-@keyframes bordure{0%{opacity:1;background-position:0 0}80%{opacity:1}100%{opacity:0;background-position:0 calc(8rem*var(--e))}}
-.tut i{left:35%;top:73%;width:calc(9rem*var(--e));height:calc(9rem*var(--e));margin:calc(-4.5rem*var(--e)) 0 0 calc(-4.5rem*var(--e));border:calc(.6rem*var(--e)) solid #fff;border-radius:50%;box-shadow:0 0 0 calc(.25rem*var(--e)) var(--encre),inset 0 0 0 calc(.25rem*var(--e)) var(--encre);animation:onde .55s ease-out both}
-.tut i:nth-child(2){animation-delay:.09s;border-color:var(--jaune)}
-.tut i:nth-child(3){animation-delay:.18s;border-color:var(--rose)}
-@keyframes onde{0%{transform:scale(.15);opacity:1}100%{transform:scale(1.7);opacity:0}}
-.tut b{left:36%;top:58%;font:400 calc(3.4rem*var(--e))/1 "Luckiest Guy",sans-serif;color:#fff;text-shadow:var(--trait);white-space:nowrap;animation:tut .78s both}
-@keyframes tut{0%{transform:translate(-50%,2rem) scale(.2) rotate(-14deg)}22%{transform:translate(-50%,-1rem) scale(1.2) rotate(-7deg)}70%{transform:translate(-50%,-1.4rem) rotate(-7deg);opacity:1}100%{transform:translate(-50%,-4rem) rotate(-7deg);opacity:0}}
 .alerte{position:absolute;left:0;top:0;right:0;bottom:0;display:none;z-index:2;box-shadow:inset 0 0 0 calc(.9rem*var(--e)) #ff3f55,inset 0 0 calc(7rem*var(--e)) calc(2.4rem*var(--e)) rgba(255,40,60,.6)}
 .alerte.on{display:block;animation:alerte .36s steps(2) infinite}
 @keyframes alerte{0%{opacity:1}100%{opacity:.25}}
@@ -339,7 +264,27 @@ td small{font-size:1.6rem;font-weight:600;margin-left:1rem;opacity:.85}
 .absent{left:0;right:0;top:0;bottom:0;background:rgba(47,27,90,.88);display:none;align-items:center;justify-content:center;text-align:center;font-size:calc(2.2rem*var(--e));font-weight:800;padding:2rem;z-index:4}
 .absent.on{display:flex}
 .trait{position:absolute;background:var(--encre)}
-.carte{position:absolute}
+.carte{position:absolute;overflow:hidden}
+.carte canvas{display:block;width:100%;height:100%}
+.carte i{position:absolute;left:-.45rem;top:-.45rem;width:.9rem;height:.9rem;border-radius:50%;border:.16rem solid var(--encre);transition:transform .16s linear;will-change:transform}
+.carte i.hum{left:-.65rem;top:-.65rem;width:1.3rem;height:1.3rem;border-width:.22rem;z-index:1}
+/* Présentation du boss et compte à rebours */
+#boss{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:5;padding:6.5rem 6rem;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+#boss::before,#boss::after{content:"";position:absolute;left:0;right:0;height:4.6rem;background:var(--encre)}
+#boss::before{top:0}#boss::after{bottom:0}
+#boss .al{font:400 2.6rem/1 "Luckiest Guy",sans-serif;text-transform:uppercase;background:#ff3f55;border:.35rem solid var(--encre);border-radius:2rem;padding:.9rem 1.8rem .6rem}
+#boss h2{font-size:6.6rem;white-space:nowrap;margin:1.8rem 0 2.2rem;animation:arrive .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes arrive{from{transform:translateX(-8rem) scale(.7);opacity:0}}
+#boss ul{list-style:none;width:38rem;display:grid;gap:.8rem}
+#boss li{display:flex;align-items:center;gap:1.3rem;font-weight:800;font-size:2.1rem;line-height:1.1;background:rgba(6,58,66,.86);border:.3rem solid var(--encre);border-radius:1.4rem;padding:.7rem 1.4rem}
+#boss li svg,.cible{flex:none;width:4rem;height:4rem}
+.cible{border-radius:50%;border:.25rem solid var(--encre);background:radial-gradient(circle,#fff6dc 0 18%,#ff3f55 19% 42%,#fff6dc 43% 66%,#ff3f55 67%)}
+#boss .ok{margin-top:1.8rem;font-weight:800;font-size:1.8rem;text-shadow:var(--traitfin)}
+#boss.compte{align-items:center;padding:0;background:rgba(23,18,15,.28)}
+#boss.compte::before,#boss.compte::after{display:none}
+#boss.compte b{font:400 22rem/1 "Luckiest Guy",sans-serif;color:var(--jaune);text-shadow:var(--trait)}
+#boss.compte b.on{animation:compte .78s ease-out both}
+@keyframes compte{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.1);opacity:1}75%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.2}}
 .classement{position:absolute;padding:1.6rem 2.6rem;display:flex;gap:1.6rem;align-items:center;background:radial-gradient(circle,rgba(255,255,255,.1) 24%,transparent 26%) 0 0/1.7rem 1.7rem,#1b9fb8}
 .classement ol{list-style:none;flex:1}
 .classement li{display:flex;align-items:center;gap:.8rem;font-size:1.8rem;font-weight:800;line-height:1;padding:.15rem .6rem .15rem .2rem;margin-bottom:.25rem;background:rgba(6,58,66,.55);border-radius:1.6rem}

@@ -153,6 +153,9 @@ var SON = (function () {
     'bouscule': [0.8, 0, function () { grave(0, 220, 50, 0.3, 0.7); ligne(0, 0.8, [160, 620, 260, 520, 300], 'triangle', 0.36, { trem: 20, prof: 26 }); }],
     'ecrase': [0.3, 8, function () { grave(0, 160, 40, 0.24, 0.6); souffle(0, 0.2, 1500, 300, 0.5, 0.7); eclats(0, 4, 0.1); }],
     'raccourci': [1, 0, function () { [0, 0.05, 0.11].forEach(function (t) { souffle(t, 0.09, 1700, 420, 0.8, 1.4); note(260 + t * 900, t, 0.07, 'square', 0.2, 120); }); grave(0, 170, 50, 0.24, 0.6); [523, 659, 784, 1047, 1319].forEach(function (f, i) { cloche(f, 0.22 + i * 0.07, 0.6, 0.14, 2); }); }],
+    'bande': [0.5, 5, function () { souffle(0, 0.42, 500, 3600, 0.5, 1.2); ligne(0, 0.34, [220, 440, 880], 'sawtooth', 0.12); cloche(1319, 0.12, 0.35, 0.08, 2); }],
+    'looping': [1, 0, function () { grave(0, 90, 60, 0.7, 0.45); souffle(0, 0.8, 300, 2600, 0.5, 0.9); souffle(0.8, 0.75, 2600, 500, 0.45, 0.9); ligne(0, 1.5, [330, 494, 659, 880, 1175, 880, 659], 'triangle', 0.16); }],
+    'loopingFin': [0.4, 3, function () { grave(0, 150, 50, 0.22, 0.4); [659, 784, 988, 1319].forEach(function (f, i) { cloche(f, i * 0.06, 0.5, 0.12, 2); }); }],
     'raccourciFin': [0.2, 13, function () { souffle(0, 0.5, 700, 3800, 0.4, 1); }],
     'mare': [0, 6, function () { souffle(0, 0.22, 3200, 900, 0.5, 0.7); [0.04, 0.1, 0.17].forEach(function (t) { goutte(t, 500 + Math.random() * 600, 0.16); }); }],
     'boss': [2.2, 0, function () { [[0, 110], [0.42, 104], [0.84, 98], [1.26, 73]].forEach(function (n, i) { [1, 1.5, 2].forEach(function (k) { ligne(n[0], i === 3 ? 0.95 : 0.34, [n[1] * k * 1.03, n[1] * k], 'sawtooth', 0.17, { f: [500, 2200, 700], q: 2 }); }); grave(n[0], 110, 34, 0.35, 0.7); }); }],
@@ -182,9 +185,9 @@ var SON = (function () {
   }
   // Voix de l'animateur : passe devant la musique, qui baisse pendant qu'il parle
   var voixG = null, voixS = null, jeton = 0, volV = 0.9;
-  function parler(ab, d) {
-    if (!ctx) return; if (!voixG) { voixG = ctx.createGain(); var k = ctx.createDynamicsCompressor(); voixG.connect(k); k.connect(ctx.destination); } voixG.gain.value = volV * 1.15; var j = ++jeton;
-    var p = ctx.decodeAudioData(ab, function (b) { if (j !== jeton) return; taireVoix(); jeton = j; voixS = ctx.createBufferSource(); voixS.buffer = b; voixS.connect(voixG); voixS.start(); if (volV > 0) creuser(d, 0.3); }, function () {}); if (p && p.catch) p.catch(function () {});
+  function parler(ab, d, vol) { // vol : volume imposé (phrases des pilotes), sinon celui de la radio
+    if (!ctx) return; if (!voixG) { voixG = ctx.createGain(); var k = ctx.createDynamicsCompressor(); voixG.connect(k); k.connect(ctx.destination); } voixG.gain.value = (vol || volV) * 1.15; var j = ++jeton;
+    var p = ctx.decodeAudioData(ab, function (b) { if (j !== jeton) return; taireVoix(); jeton = j; voixS = ctx.createBufferSource(); voixS.buffer = b; voixS.connect(voixG); voixS.start(); if (vol || volV > 0) creuser(d, 0.3); }, function () {}); if (p && p.catch) p.catch(function () {});
   }
   function taireVoix() { jeton++; if (voixS) { try { voixS.stop(); } catch (e) {} voixS = null; } }
   // Bruit de fond de la météo

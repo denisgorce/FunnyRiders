@@ -20,8 +20,8 @@ var CIRCUITS = [
   },
   {
     id: 'canyon', nom: 'Canyon Disco', borne: 'N 113', cap: '#d8322a', difficulte: 3,
-    resume: 'Lignes droites, épingles et cactus à lunettes',
-    largeur: 12.5, raccourci: { a: 1042, b: 1312, c: 1, f: 1.4, nom: 'Mine Abandonnée' }, theme: 'canyon', depart: 200, graine: 37,
+    resume: 'Lignes droites, cactus à lunettes et looping',
+    largeur: 12.5, looping: 1470, raccourci: { a: 1042, b: 1312, c: 1, f: 1.4, nom: 'Mine Abandonnée' }, theme: 'canyon', depart: 200, graine: 37,
     pts: [[-380, -120, 8], [-230, -128, 7], [-80, -122, 9], [70, -130, 12], [205, -124, 15], [290, -90, 16],
       [292, -20, 17], [215, 8, 18], [120, -20, 17], [40, 0, 14], [30, 70, 12], [100, 110, 13],
       [210, 118, 17], [262, 180, 20], [205, 240, 21], [80, 236, 17], [-60, 228, 12], [-200, 222, 9],
@@ -171,7 +171,33 @@ function Piste(def) {
     return { s0: mieux - b[1] / 2, s1: mieux + b[1] / 2, l: b[1] };
   });
   this.racc = def.raccourci ? this.creerRaccourci(def.raccourci) : null;
+  this.boucle = def.looping ? this.creerBoucle(def.looping) : null;
 }
+// Looping : au mètre s, la voie de gauche monte dans un anneau de rayon R et redescend sur la voie de droite.
+// av et ap : longueur de l'entonnoir avant et après ; k : largeur d'une voie par rapport à la route entière.
+// L'anneau se parcourt avec des positions décalées de BOUCLE, de 0 à L mètres : point(), cap(), val() et pos() les comprennent.
+var BOUCLE = 2e6, VRILLE = 1.5e6;
+Piste.prototype.creerBoucle = function (s) { return { s: s, R: 13, L: 2 * Math.PI * 13, av: 62, ap: 52, k: (this.demi / 2 - 0.45) / this.demi, pente: Math.atan(this.val(this.pente, s)) }; };
+Piste.prototype.horsBoucle = function (s) { var B = this.boucle, w = s - BOUCLE; return w < 0 ? B.s + w : w > B.L ? B.s + w - B.L : B.s; }; // position correspondante sur la route
+Piste.prototype.depuisBoucle = function (s) { var L = this.L; return s > VRILLE ? 0 : ((s - this.boucle.s) % L + L * 1.5) % L - L / 2; }; // mètres depuis l'entrée du looping, négatif avant
+// Voie praticable : c = décalage du milieu, k = largeur restante (1 = toute la route)
+Piste.prototype.voie = function (s) {
+  var B = this.boucle, q = this.demi / 2, w, e; if (!B || s > RACC / 2 && s < VRILLE) return { c: 0, k: 1 };
+  if (s > VRILLE) { w = s - BOUCLE; if (w >= 0 && w <= B.L) return { c: -q * Math.cos(Math.PI * w / B.L), k: B.k }; w = w < 0 ? w : w - B.L; } else w = this.depuisBoucle(s);
+  e = w < 0 ? 1 + w / B.av : 1 - w / B.ap; if (e <= 0) return { c: 0, k: 1 }; e = e * e * (3 - 2 * e); return { c: (w < 0 ? -q : q) * e, k: 1 - (1 - B.k) * e };
+};
+Piste.prototype.derive = function (s, d) { if (!this.boucle || s < VRILLE && Math.abs(this.depuisBoucle(s)) < 1.2) return 0; var a = this.voie(s - 1), b = this.voie(s + 1); return Math.atan((b.c + b.k * d - a.c - a.k * d) / 2); }; // angle de la voie avec l'axe de la route
+// Inclinaison avant-arrière, en regardant av mètres plus loin ; un tour complet dans l'anneau
+Piste.prototype.tangage = function (s, av) {
+  var B = this.boucle, w; av = av || 0; if (B) { w = s > VRILLE ? s - BOUCLE : this.depuisBoucle(s); if (s > VRILLE ? w <= B.L : w < 0 && w > -av) return B.pente + Math.min(6.283185, Math.max(0, w + av) / B.R); } return Math.atan(this.val(this.pente, s + av));
+};
+// Position d'une moto ou d'un objet posé par elle : comme point(), en suivant les voies du looping
+Piste.prototype.pos = function (s, d, h, out) {
+  var B = this.boucle; if (!B) return this.point(s, d, h, out); var V = this.voie(s), l = V.c + V.k * d; if (s < VRILLE) return this.point(s, l, h, out);
+  var w = s - BOUCLE; if (w < 0 || w > B.L) return this.point(this.horsBoucle(s), l, h, out);
+  out = this.point(B.s, l, 0, out); var t = w / B.R, a = this.cap(B.s), f = B.R * Math.sin(t) - (h || 0) * Math.sin(t), u = B.R * (1 - Math.cos(t)) + (h || 0) * Math.cos(t), cp = Math.cos(B.pente), sp = Math.sin(B.pente), g = f * cp - u * sp;
+  out.x += Math.cos(a) * g; out.z += Math.sin(a) * g; out.y += f * sp + u * cp; return out;
+};
 // Raccourci secret : bretelle à part, du mètre a au mètre b, côté c (1 = droite), tirée en courbe entre deux bords de route.
 // Elle se parcourt avec des positions décalées de RACC : point(), cap() et val() les comprennent.
 var RACC = 1e6;
@@ -215,12 +241,14 @@ Piste.prototype.idx = function (s) {
   return s / this.pas;
 };
 Piste.prototype.val = function (T, s) {
+  if (s > VRILLE) s = this.horsBoucle(s);
   if (s > RACC / 2) { var R = this.racc, w = s - RACC; if (w < -1e-3) s = R.a + w; else if (w > R.L + 1e-3) s = R.b + w - R.L; else { w /= R.pas; var j = Math.max(0, Math.min(R.N - 2, Math.floor(w))); return T.r[j] + (T.r[j + 1] - T.r[j]) * (w - j); } }
   var u = this.idx(s), i = Math.floor(u), f = u - i, N = this.N;
   i %= N;
   return T[i] + (T[(i + 1) % N] - T[i]) * f;
 };
 Piste.prototype.cap = function (s) {
+  if (s > VRILLE) s = this.horsBoucle(s);
   if (s > RACC / 2) { var R = this.racc, w = s - RACC; if (w >= -1e-3 && w <= R.L + 1e-3) return this.val(this.angle, s); s = w < 0 ? R.a + w : R.b + w - R.L; }
   var u = this.idx(s), i = Math.floor(u) % this.N, f = u - Math.floor(u), A = this.angle;
   var a = A[i], b = i + 1 < this.N ? A[i + 1] : A[0] + this.tour;
@@ -239,4 +267,4 @@ Piste.prototype.vitesseMax = function (s, grip) {
   return Math.min(90, Math.sqrt(grip / Math.max(k, 0.0005)));
 };
 
-if (typeof module !== 'undefined') module.exports = { RACC: RACC, COUPES: COUPES, CIRCUITS: CIRCUITS, Piste: Piste, hasard: hasard, lisser: lisser };
+if (typeof module !== 'undefined') module.exports = { RACC: RACC, BOUCLE: BOUCLE, COUPES: COUPES, CIRCUITS: CIRCUITS, Piste: Piste, hasard: hasard, lisser: lisser };

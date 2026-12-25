@@ -25,10 +25,11 @@ var RADIO = (function () {
     if (parle && (parle.reste -= dt) <= 0) { parle = null; muet = 0; cacher(); }
     file.forEach(function (x) { if (x.d > 0) x.d -= dt; else x.t -= dt; }); file = file.filter(function (x) { return x.t > 0; });
     var P = file.filter(function (x) { return x.d <= 0; }).sort(function (a, b) { return b.p - a.p; })[0];
-    if (P && (!parle || (P.p === 3 && parle.p < 3)) && (P.p >= 3 || muet > (P.p === 2 ? 0.9 : 4.5))) { if (parle) SON.taireVoix(); file.splice(file.indexOf(P), 1); jouer(P); prochaine = 20 + Math.random() * 14; }
-    else if (!parle && !file.length && etat === 'course' && course && course.phase === 'course' && !fini && muet > prochaine) { var q = Math.random(), d = course.ordre[course.ordre.length - 1]; prochaine = 20 + Math.random() * 14; dire(q < 0.7 ? 'blague' : q < 0.85 || course.ordre.length < 3 ? 'betes' : 'queue:' + d.pilote.perso.id, 1, 3); }
+    if (P && (!parle || (P.p === 3 && parle.p < 3)) && (P.p >= 3 || muet > (etat !== 'course' ? P.p === 2 ? 0.9 : 4.5 : P.p === 2 ? 7 : 15))) { if (parle) SON.taireVoix(); file.splice(file.indexOf(P), 1); jouer(P); prochaine = 30 + Math.random() * 20; }
+    else if (!parle && !file.length && etat === 'course' && course && course.phase === 'course' && !fini && muet > prochaine) { var q = Math.random(), d = course.ordre[course.ordre.length - 1]; prochaine = 30 + Math.random() * 20; dire(q < 0.7 ? 'blague' : q < 0.85 || course.ordre.length < 3 ? 'betes' : 'queue:' + d.pilote.perso.id, 1, 3); }
   }
   function taire() { file = []; parle = null; cacher(); SON.taireVoix(); }
+  function ceder(d) { if (parle) cacher(); parle = null; muet = -d - 1; } // Coco laisse parler un pilote
   // Avant le départ : accueil, circuit, météo
   function preparer(c, meteo) { theme = c.theme; file = []; fini = 0; tFini = 0; tete = 0; if (premier || Math.random() < 0.4) dire('accueil', 3, 6); premier = false; dire('lieu:' + theme, 2, 14, 0.5); if (meteo !== 'beau' || Math.random() < 0.4) dire('meteo:' + meteo, 2, 22, 1); }
   function chance(m, p) { return Math.random() < (m && m.humain ? p : p * 0.3); }
@@ -49,5 +50,5 @@ var RADIO = (function () {
       case 'arrivee': if (!fini) { fini = 1; tFini = 0; dire('gagne:' + id, 3, 5); } else if (fini === 1 && tFini < 0.7) { fini = 2; dire('serre', 2, 8); } break;
     }
   }
-  return { active: active, ouvrir: ouvrir, titre: titre, dire: dire, maj: maj, taire: taire, preparer: preparer, evenement: evenement, depart: function () { dire('go', 3, 5); }, parle: function () { return parle ? $('radio').querySelector('p').textContent : ''; }, passes: passes };
+  return { ceder: ceder, active: active, ouvrir: ouvrir, titre: titre, dire: dire, maj: maj, taire: taire, preparer: preparer, evenement: evenement, depart: function () { dire('go', 3, 5); }, parle: function () { return parle ? $('radio').querySelector('p').textContent : ''; }, passes: passes };
 })();

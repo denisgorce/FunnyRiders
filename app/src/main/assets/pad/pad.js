@@ -3,6 +3,12 @@
   var $ = function (i) { return document.getElementById(i); }, B = document.body, id = '', ws = null, mode = '', essais = 0, lance = false;
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var gaz = 0, frein = 0, cabre = 0, angle = 0, tangage = 45, neutre = 45, haut = [0, 0, 1], capteur = false, maintien = 90, envoi = '', tEnvoi = 0, elan = 0, leveT = 0, tMouv = 0, hote = false, ecran = 'menu', tCal = 0, tacDir = 0, tacCab = 0, file = [], verrou = null, demandeV = false, filet = null, aide = false, wsOk = false, tenue = 'h', finVib = 0, prioVib = 0, voixT = null, sono = null, ouverte = false, suite = false, avatar = '', pris = {}, rouvrir = false, fin30 = 0;
+  var PHRASES = {"leo": "Le roi de la route, c'est moi ! Inclinez-vous !", "lupo": "Ahouuu ! Ce soir, la route appartient à la meute !", "raptor": "Attachez vos ceintures : moi, je décolle !", "tigrou": "Tranquille ! Je gagne la course sans éclater ma bulle.", "kong": "Qui a touché à mes bananes ? Personne ne bouge !", "croc": "J'ai les crocs ! Et ce midi, je mange du bitume.", "barnabe": "Je gagne d'abord, je goûte après. Quoique... non, je goûte d'abord !", "reynard": "Trop tard, je suis déjà devant. Tu ne m'as même pas vu passer !", "rambo": "Tête baissée, gaz à fond ! Qui veut se frotter à mes cornes ?"}; // mêmes textes que dans tv/voix.js
+  var POUVOIRS = { // mêmes noms et mêmes effets que dans tv/sim.js
+    leo: ['Rugissement', 'Les pilotes devant toi tremblent et la route se dégage.'], lupo: ['Hurlement', 'Un long turbo, et tous les pièges subis sont effacés.'], raptor: ['Grand vol', 'Ses ailes te portent par-dessus la piste.'],
+    tigrou: ['Bulle géante', 'Intouchable : les autres rebondissent sur toi.'], kong: ['Bananes', 'Quatre peaux de banane glissent derrière toi.'], croc: ['Mâchoires', 'Croque le bonus du pilote le plus proche.'],
+    barnabe: ['Burger géant', 'Énorme, tu écrases tout sur ton passage.'], reynard: ['Ruse', 'Tu disparais et réapparais 55 m plus loin.'], rambo: ['Charge', 'Tu fonces tête baissée et fais voler les autres.']
+  };
   var PILOTES = [['leo', 'Léo', '#ffdf4d', '#fba92b'], ['lupo', 'Lupo', '#4cc4ee', '#3f86c4'], ['raptor', 'Raptor', '#6fa0ea', '#5a55b4'], ['tigrou', 'Tigrou', '#ffa24a', '#f4662c'], ['kong', 'Kong', '#c98cf0', '#8443bd'], ['croc', 'Croc', '#a4e06a', '#46a35c'], ['barnabe', 'Barnabé', '#5cb8ee', '#3f83c0'], ['reynard', 'Reynard', '#ff9a45', '#ef5a2a'], ['rambo', 'Rambo', '#ffd84a', '#f8a92c']];
 
   function lire(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -82,12 +88,13 @@
   function recevoir(m) {
     var o; try { o = JSON.parse(m); } catch (e) { return; }
     if (o.t === 'bienvenue') { document.documentElement.style.setProperty('--c', o.couleur); hote = o.hote; if (o.avatar !== avatar) rouvrir = false; avatar = o.avatar; $('qui').textContent = o.nom; visage($('tetevisage'), avatar); B.classList.toggle('hote', hote); if (!ecran) ecran = 'menu'; peindre(); }
-    else if (o.t === 'ecran') { if (ecran !== o.e) { ecran = o.e; if (o.e === 'course') { tCal = performance.now() + 2500; } if (o.e !== 'course') { lacher(); } peindre(); } }
+    else if (o.t === 'ecran') { if (o.e !== 'course') $('bossp').hidden = true; if (ecran !== o.e) { ecran = o.e; if (o.e === 'course') { tCal = performance.now() + 2500; } if (o.e !== 'course') { lacher(); } peindre(); } }
     else if (o.t === 'calibrer') tCal = performance.now() + (Math.abs(tangage - neutre) > 14 ? 1600 : 900);
     else if (o.t === 'fx') ressentir(o.k, o.o, o.p);
     else if (o.t === 'musique') { sono = o; morceaux(); }
     else if (o.t === 'photo') { if (!o.i) cliches = []; cliches[o.i] = o.d; if (cliches.filter(Boolean).length === o.n) montrerPhoto('data:image/jpeg;base64,' + cliches.join('')); }
     else if (o.t === 'hud') { var q = $('pouvoir'); q.style.setProperty('--w', (o.w || 0) + '%'); q.classList.toggle('pret', o.w >= 100 && !o.fini); q.lastChild.textContent = o.w >= 100 ? o.wn || 'Pouvoir' : ''; $('place').textContent = o.p + (o.p === 1 ? 'er' : 'e'); $('tour').textContent = o.fini ? 'Arrivé' : 'Tour ' + o.tour + '/' + o.tours + (o.b ? ', bouclier' : ''); var b = $('bonus'); b.disabled = !o.o; b.classList.toggle('pret', !!o.o); b.firstChild.textContent = o.o ? o.nomo : 'Pas de bonus'; fin30 = o.o ? o.r : 0; b.style.setProperty('--t', o.o ? (o.r / 30 * 100) + '%' : '0%'); b.classList.toggle('presse', !!o.o && o.r <= 8); $('reste').textContent = o.o ? o.r + ' s' : ''; }
+    else if (o.t === 'boss') { $('bossp').hidden = !!o.fin; if (!o.fin) { $('nomboss').textContent = o.nom; vibrer([90, 60, 90, 60, 320], 3); } }
     else if (o.t === 'fin') $('texte').textContent = 'Terminé : ' + o.p + (o.p === 1 ? 'er' : 'e');
     else if (o.t === 'avatars') { pris = o.pris || {}; if (o.refus) ressentir('refus'); galerie(); }
     else if (o.t === 'plein') alerter('Les 4 places sont prises. Attendez la prochaine partie.');
@@ -100,10 +107,15 @@
   }
   function visage(n, id) { var i = PILOTES.map(function (p) { return p[0]; }).indexOf(id); n.hidden = i < 0; if (i >= 0) n.style.backgroundPosition = i % 3 * 50 + '% ' + Math.floor(i / 3) * 50 + '%'; }
   function galerie() {
-    [].forEach.call($('cartes').children, function (n) { var a = n.getAttribute('data-a'), q = pris[a], moi = a === avatar; n.classList.toggle('pris', !!q && !moi); n.classList.toggle('moi', moi); n.lastChild.textContent = moi ? 'Moi' : q || 'Choisir'; });
+    [].forEach.call($('cartes').children, function (n) { var a = n.getAttribute('data-a'), q = pris[a], moi = a === avatar; n.classList.toggle('pris', !!q && !moi); n.classList.toggle('moi', moi); n.lastChild.textContent = moi ? 'Moi' : q || 'Voir'; }); if (fiche && pris[fiche] && fiche !== avatar) voir('');
   }
-  $('cartes').innerHTML = PILOTES.map(function (p) { return '<button type="button" class="perso" data-a="' + p[0] + '" style="background-image:linear-gradient(135deg,' + p[2] + ',' + p[3] + ')"><img src="/lib/avatars/' + p[0] + '.webp" alt=""><b>' + p[1] + '</b><span>Choisir</span></button>'; }).join('');
-  [].forEach.call($('cartes').children, function (n) { appui(n, function () { var a = n.getAttribute('data-a'); if (pris[a] && a !== avatar) return; if (a === avatar) { rouvrir = false; peindre(); return; } dire({ t: 'avatar', a: a }); }); });
+  $('cartes').innerHTML = PILOTES.map(function (p) { return '<button type="button" class="perso" data-a="' + p[0] + '" style="background-image:linear-gradient(135deg,' + p[2] + ',' + p[3] + ')"><img src="/lib/avatars/' + p[0] + '.webp?v=2" alt=""><b>' + p[1] + '</b><em>' + POUVOIRS[p[0]][0] + '</em><span>Voir</span></button>'; }).join('');
+  // Toucher une carte montre le pilote et son super pouvoir ; le choix se confirme ensuite
+  var fiche = ''; function voir(a) { fiche = a; var i = PILOTES.map(function (p) { return p[0]; }).indexOf(a), p = PILOTES[i]; $('fiche').classList.toggle('on', i >= 0); dire({ t: 'apercu', a: a }); if (i < 0) return; var w = POUVOIRS[a]; $('portrait').src = '/lib/avatars/' + a + '.webp?v=2'; $('nomp').textContent = p[1]; $('pouv').textContent = w[0]; $('effet').textContent = w[1]; $('dit').textContent = PHRASES[a]; $('dit').classList.remove('pop'); void $('dit').offsetWidth; $('dit').classList.add('pop'); $('carton').style.backgroundImage = 'linear-gradient(135deg,' + p[2] + ',' + p[3] + ')'; $('prendre').textContent = a === avatar ? 'Je le garde' : 'Je le prends !'; }
+  [].forEach.call($('cartes').children, function (n) { appui(n, function () { var a = n.getAttribute('data-a'); if (pris[a] && a !== avatar) return; voir(a); }); });
+  appui($('autre'), function () { voir(''); });
+  appui($('prendre'), function () { var a = fiche; if (!a) return; voir(''); if (a === avatar) { rouvrir = false; peindre(); return; } dire({ t: 'avatar', a: a }); });
+  appui($('passer'), function () { dire({ t: 'passer' }); });
   appui($('changer'), function () { rouvrir = true; peindre(); });
   function alerter(t) { $('alerte').hidden = !t; $('alerte').textContent = t; }
 
@@ -155,6 +167,7 @@
     'bonus:gomme': [3, '#ff8fd0', [70, 50, 70, 50, 190]], 'bonus:fumee': [3, '#c9c4d8', [70, 50, 70, 50, 190]], 'gomme': [3, '#ff8fd0', [60, 50, 60, 50, 140]], 'fumee': [3, '#c9c4d8', [260]], 'gommeSubi': [5, '#ff8fd0', [300, 170, 300, 170, 300, 170, 300, 170, 300, 170, 200]], 'fumeeSubie': [5, '#a9a2bd', [420, 90, 160, 90, 160]],
     'bonus:missile': [3, '#ff5a3a', [60, 40, 60, 40, 60, 40, 220]], 'bonus:delta': [3, '#46e0e8', [60, 60, 110, 60, 190]], 'missile': [4, '#ff5a3a', [320, 40, 90, 40, 60]], 'missileAlerte': [5, '#ff3f55', [90, 150, 90, 130, 90, 110, 90, 90, 90, 70, 90, 50, 90, 40, 90, 30, 90]], 'missileTouche': [6, '#ff7a1c', [700, 60, 240, 60, 160, 60, 90]], 'missileOk': [5, '#ffcf2e', [80, 50, 80, 50, 260]], 'missileRate': [6, '#46e0e8', [60, 60, 60]], 'missileBoum': [3, '', [140]], 'delta': [4, '#46e0e8', [60, 40, 90, 40, 130, 40, 180, 40, 240]], 'deltaFin': [3, '', [90, 60, 60]],
     'pouvoirPret': [3, '#ffcf2e', [50, 50, 50, 50, 50]], 'pouvoir': [5, '#ffcf2e', [120, 30, 160, 30, 220, 30, 320]], 'pouvoirFin': [2, '', [80, 60, 40]], 'peur': [5, '#8f4fe0', [40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 40, 30, 200]], 'croque': [5, '#3fb83f', [180, 60, 180]], 'bouscule': [5, '#ffffff', [380, 60, 160]], 'ecrase': [4, '', [140, 40, 60]],
+    'bande': [3, '#2ff0ff', [90, 30, 60]], 'looping': [4, '#ff3f9f', [60, 40, 80, 40, 100, 40, 130, 40, 160, 40, 190, 40, 220]], 'loopingFin': [3, '', [240]],
     'raccourci': [4, '#5fe06a', [220, 40, 60, 40, 60, 40, 60]], 'mare': [2, '', [70, 30, 40]], 'boss': [6, '#ff3f55', [420, 120, 420, 120, 420, 120, 800]], 'bossImpact': [4, '#ff9a24', [260, 40, 90]], 'bossTouche': [6, '#ff3f55', [700, 60, 240, 60, 160]], 'bossBlesse': [5, '#ffcf2e', [120, 50, 120, 50, 200]], 'bossKo': [6, '#ffcf2e', [100, 60, 100, 60, 100, 60, 500]],
     'obstacle': [5, '#ff3f55', [460, 60, 160]], 'saut': [4, '', [120]], 'acrobatie': [4, '#ffcf2e', [30, 45, 40, 45, 50, 45, 60, 45, 70, 45, 80, 45, 90, 45, 100]], 'figure': [5, '#ffcf2e', [260, 60, 100, 50, 100, 50, 260]], 'atterrir': [4, '', [230]],
     'choc': [4, '#ffffff', [200, 40, 70]], 'sortie': [6, '#ff3f55', [650, 90, 260, 90, 120]], 'retombe': [2, '', [110]], 'feu': [1, '', [70]], 'go': [4, '#6fdc4f', [380]], 'arrivee': [6, '#ffcf2e', [120, 60, 120, 60, 120, 60, 450]], 'essai': [6, '#ffcf2e', [180, 80, 280]]

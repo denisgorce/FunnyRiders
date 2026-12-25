@@ -1,7 +1,7 @@
 // Écrans, menus, boucle de jeu et affichage partagé
 var RENDU = null, cam = null, camG = null, scG = null, monde = null, course = null, guidons = [], corps = [], vues = [], jetables = [];
 var etat = 'accueil', pile = 0, focus = 0, dernier = 0, reste = 0, demoS = 0, camp = null, feux = 0, pause = false, enCharge = false, circuitCharge = -1;
-var reglage = { tours: 3, ordi: 3, niveau: 'facile', aide: 'normale', qualite: 'auto', sens: 'normale', volume: 80, volMusique: 70, musique: 'radio', circuit: 0, coupe: 0, meteo: 'surprise', boss: 'oui', volRadio: 90 };
+var reglage = { tours: 3, ordi: 3, niveau: 'facile', aide: 'normale', qualite: 'auto', sens: 'normale', volume: 80, volMusique: 70, musique: 'radio', circuit: 0, coupe: 0, meteo: 'surprise', boss: 'oui', volRadio: 90, rythme: 'peu' };
 var NIVEAUX = { facile: 0.8, moyen: 0.91, fort: 1 }, SENS = { douce: 40, normale: 31, vive: 23 };
 var LIBELLES = {
   tours: { nom: 'Nombre de tours', vals: [1, 2, 3, 5] },
@@ -14,6 +14,7 @@ var LIBELLES = {
   volMusique: { nom: 'Volume de la musique', vals: [0, 20, 40, 55, 70, 85, 100], txt: { 0: 'Coupé' } },
   volRadio: { nom: "Volume de l'animateur", vals: [0, 30, 50, 70, 90, 110], txt: { 0: 'Coupé' } },
   meteo: { nom: 'Météo', vals: ['surprise', 'beau', 'pluie', 'brouillard', 'nuit'], txt: { surprise: 'Surprise', beau: 'Beau', pluie: 'Pluie', brouillard: 'Brouillard', nuit: 'Nuit' } },
+  rythme: { nom: 'Obstacles et bonus', vals: ['peu', 'moyen', 'beaucoup'], txt: { peu: 'Espacés', moyen: 'Moyens', beaucoup: 'Nombreux' } },
   boss: { nom: 'Boss', vals: ['oui', 'non'], txt: { oui: 'Oui', non: 'Non' } },
   musique: { nom: 'Bande son', vals: ['radio', 'alea'].concat(MORCEAUX.map(function (m) { return m.id; }), 'aucune'), txt: { radio: 'Radio Plein Gaz', alea: 'Surprise', aucune: 'Sans musique' } }
 };
@@ -52,7 +53,7 @@ function eclatSVG(t, coul, cl) { // nom dans un éclat de bande dessinée
   return '<svg class="' + (cl || 'eclat') + '" viewBox="-4 -4 208 108" aria-hidden="true"><path d="' + d + 'Z" fill="' + coul + '" stroke="#2a1233" stroke-width="6" stroke-linejoin="round"/>' + texteSVG(t, 100, 63, Math.min(40, 230 / Math.max(4, t.length)), '#fff', 8) + '</svg>';
 }
 function texteSVG(t, x, y, px, coul, bord, plus) { return '<text x="' + x + '" y="' + y + '" font-family="Luckiest Guy" font-size="' + px + '" text-anchor="middle" fill="' + coul + '" stroke="#2a1233" stroke-width="' + bord + '" stroke-linejoin="round" paint-order="stroke"' + (plus || '') + '>' + esc(t) + '</text>'; }
-function sticker(id, cl) { return '<img class="' + (cl || 'sticker') + '" src="/lib/avatars/' + id + '.webp" alt="">'; }
+function sticker(id, cl) { return '<img class="' + (cl || 'sticker') + '" src="/lib/avatars/' + id + '.webp?v=2" alt="">'; }
 function visage(id) { var i = PERSOS.indexOf(persoDe(id)); return '<span class="visage" style="background-position:' + (i % 3 * 50) + '% ' + (Math.floor(i / 3) * 50) + '%"></span>'; }
 function fondDe(p) { return 'background-image:linear-gradient(135deg,' + p.fond[0] + ',' + p.fond[1] + ')'; }
 function enChoix() { return NET.presents().some(function (j) { return !j.avatar; }); }
@@ -75,7 +76,7 @@ function dessiner() { var rc = $('radio').classList; rc.toggle('droite', etat !=
     h += '<div class="bornes">' + COUPES[cp].c.map(function (i, n) { return borneCircuit(CIRCUITS[i], i, ch, n); }).join('') + '</div><div class="reglages trois">' + ['tours', 'aide', 'ordi', 'niveau', 'meteo', 'boss'].map(option).join('') + '</div><div class="pied">' + bouton('go', ch ? 'Lancer le championnat' : 'Démarrer la course') + bouton('retour', 'Retour') +
       '<span class="aide">' + NET.presents().length + ' joueur' + (NET.presents().length > 1 ? 's' : '') + '</span></div>';
   } else if (etat === 'musique') h = ecranMusique(bouton);
-  else if (etat === 'reglages') h = '<h2>Réglages</h2><div class="reglages un">' + ['volMusique', 'volRadio', 'volume', 'sens', 'qualite'].map(option).join('') + '</div><div class="pied">' + bouton('retour', 'Retour') + (CHG.duree ? '<span class="aide">Dernier chargement : ' + (CHG.duree[0] / 1000).toFixed(1).replace('.', ',') + ' s, dont décor ' + (CHG.duree[1] / 1000).toFixed(1).replace('.', ',') + ' s</span>' : '') + '</div>';
+  else if (etat === 'reglages') h = '<h2>Réglages</h2><div class="reglages un">' + ['rythme', 'volMusique', 'volRadio', 'volume', 'sens', 'qualite'].map(option).join('') + '</div><div class="pied">' + bouton('retour', 'Retour') + (CHG.duree ? '<span class="aide">Dernier chargement : ' + (CHG.duree[0] / 1000).toFixed(1).replace('.', ',') + ' s, dont décor ' + (CHG.duree[1] / 1000).toFixed(1).replace('.', ',') + ' s</span>' : '') + '</div>';
   else if (etat === 'charge') {
     var c = CIRCUITS[reglage.enCours]; h = '<div class="charge"><div class="equipe" style="--h:' + Math.min(14, (86 / Math.max(1, (reglage.equipe || []).length) + 2.4) / 1.36).toFixed(1) + 'rem">' + (reglage.equipe || []).map(function (p) { return sticker(p.perso.id); }).join('') + '</div><h2>' + c.nom + '</h2><p>' + (camp ? COUPES[camp.coupe].nom + ', course ' + (camp.etape + 1) + ' sur 5 : ' : '') + c.resume + '</p><p class="temps">' + (TEMPS[reglage.duJour] || '') + '</p><p class="etape"><i class="roue"></i><span id="etape">Construction du décor</span></p><div class="barre"><i id="barre"></i></div></div>';
   } else if (etat === 'course' && pause) {
@@ -87,9 +88,9 @@ function dessiner() { var rc = $('radio').classList; rc.toggle('droite', etat !=
 }
 function viser() { var L = $('ecran').querySelectorAll('.foc'), i; for (i = 0; i < L.length; i++) L[i].classList.remove('foc'); var f = ELEMENTS[focus]; if (!f) return; var n = f.id === 'circuit' ? $('ecran').querySelector('.borne.sel') : f.id === 'coupe' ? $('ecran').querySelector('.coupe.sel') : $('ecran').querySelector('[data-i="' + focus + '"]'); if (n) n.classList.add('foc'); }
 
-function ecranGalerie() { // en direct pendant que chacun choisit sur son téléphone
-  var P = {}; NET.joueurs.forEach(function (j) { if (j && j.avatar) P[j.avatar] = j; }); var att = NET.presents().filter(function (j) { return !j.avatar; }).map(function (j) { return esc(j.nom); });
-  return '<div class="galerie"><div><h2>Choisis ton avatar !</h2><div class="cartes">' + PERSOS.map(function (p) { var j = P[p.id]; return '<div class="perso' + (j ? ' pris' : '') + '"><div class="fond" style="' + fondDe(p) + '"></div>' + sticker(p.id) + eclatSVG(p.nom.toUpperCase(), j ? '#ff4f6d' : '#ffb21f') + '<span class="pastille">' + (j ? esc(j.nom) : 'Libre') + '</span></div>'; }).join('') + '</div></div><aside><p class="bulle">Touchez votre pilote sur le téléphone</p><p class="attend">' + att.join(', ') + (att.length > 1 ? ' choisissent' : ' choisit') + '…</p>' + borneQR() + '</aside></div>';
+function ecranGalerie() { // en direct pendant que chacun choisit sur son téléphone : le super pouvoir est écrit sur chaque carte, expliqué dès qu'un joueur la regarde
+  var P = {}, R = NET.presents().filter(function (j) { return !j.avatar && persoDe(j.vise); }); NET.joueurs.forEach(function (j) { if (j && j.avatar) P[j.avatar] = j; }); var att = NET.presents().filter(function (j) { return !j.avatar; }).map(function (j) { return esc(j.nom); });
+  return '<div class="galerie' + (R.length > 1 ? ' serre' : '') + '"><div><h2>Choisis ton avatar !</h2><div class="cartes">' + PERSOS.map(function (p) { var j = P[p.id]; return '<div class="perso' + (j ? ' pris' : '') + (R.some(function (x) { return x.vise === p.id; }) ? ' vise' : '') + '"><div class="fond" style="' + fondDe(p) + '"></div>' + sticker(p.id) + eclatSVG(p.nom.toUpperCase(), j ? '#ff4f6d' : '#ffb21f') + '<em class="pw">' + icone('pouvoir') + POUVOIRS[p.id].nom + '</em><span class="pastille">' + (j ? esc(j.nom) : 'Libre') + '</span></div>'; }).join('') + '</div></div><aside>' + (R.length ? R.slice(0, 2).map(function (j) { var w = POUVOIRS[j.vise]; return '<div class="regarde"><q>' + PHRASES[j.vise][3] + '</q>' + visage(j.vise) + '<span><span>' + esc(j.nom) + '</span><b>' + w.nom + '</b><span>' + w.texte + '</span></span></div>'; }).join('') : '<p class="bulle">Touchez un pilote sur le téléphone pour voir son super pouvoir</p>') + '<p class="attend">' + att.join(', ') + (att.length > 1 ? ' choisissent' : ' choisit') + '…</p>' + borneQR() + '</aside></div>';
 }
 function ecranMusique(bouton) {
   function carte(id, t, g, im) { ELEMENTS.push({ id: 'morceau', m: id }); return '<div class="disque' + (reglage.musique === id ? ' choisi' : '') + '" data-i="' + (ELEMENTS.length - 1) + '">' + im + '<span><b>' + t + '</b><small>' + g + '</small></span></div>'; }
@@ -142,7 +143,7 @@ function aller(e, f) { etat = e; focus = f || 0; dessiner(); direEcran(); }
 // ---------- Commandes (télécommande, clavier ou téléphone du joueur 1) ----------
 function touche(k) {
   SON.init(); SON.reprendre();
-  if (etat === 'charge') return; if (PHOTO.enCours()) { if (k === 'ok' || k === 'retour') PHOTO.passer(); return; }
+  if (etat === 'charge') return; if (intro) { if (k === 'ok' || k === 'retour') passerIntro(); return; } if (PHOTO.enCours()) { if (k === 'ok' || k === 'retour') PHOTO.passer(); return; }
   if (etat === 'course' && !pause) { if (k === 'retour' || k === 'ok' || k === 'pause') mettrePause(''); return; }
   if (k === 'pause') { if (etat === 'course') agir('reprendre'); return; }
   if (etat === 'accueil' && enChoix()) { // galerie : OK attribue un pilote au hasard à ceux qui hésitent
@@ -178,10 +179,10 @@ function changer(k, s, boucle) {
   if (k === 'volMusique') SON.volumeMusique(reglage.volMusique / 100);
   if (k === 'volRadio') { SON.volumeVoix(reglage.volRadio / 100); RADIO.dire('blague', 3, 3); }
   if (k === 'musique') { if (reglage.musique === 'radio') RADIO.dire('accueil', 3, 5); SON.musique(reglage.musique, AUTO.test(reglage.musique)); if (reglage.musique !== 'aucune') setTimeout(annoncer, 900); }
-  if (k === 'qualite') QUAL.init();
+  if (k === 'qualite') { ecrireStock('ra_fluide', {}); QUAL.init(); }
   sauver(); dessiner();
 }
-function sauver() { ecrireStock('ra_reglages', { tours: reglage.tours, ordi: reglage.ordi, niveau: reglage.niveau, aide: reglage.aide, qualite: reglage.qualite, sens: reglage.sens, volume: reglage.volume, volMusique: reglage.volMusique, musique: reglage.musique, circuit: reglage.circuit, coupe: reglage.coupe, meteo: reglage.meteo, boss: reglage.boss, volRadio: reglage.volRadio }); }
+function sauver() { ecrireStock('ra_reglages', { tours: reglage.tours, ordi: reglage.ordi, niveau: reglage.niveau, aide: reglage.aide, qualite: reglage.qualite, sens: reglage.sens, volume: reglage.volume, volMusique: reglage.volMusique, musique: reglage.musique, circuit: reglage.circuit, coupe: reglage.coupe, meteo: reglage.meteo, boss: reglage.boss, volRadio: reglage.volRadio, rythme: reglage.rythme }); }
 function agir(id) {
   if (id === 'unique' || id === 'champ') { camp = null; if (etat !== 'accueil') RADIO.taire(); finCourse(); aller(id); }
   else if (id === 'reglages') aller('reglages');
@@ -204,7 +205,7 @@ function engages() {
   reste.forEach(function (p) { L.push({ cle: 'o' + p.id, nom: p.nom, c: p.couleur, perso: p, humain: false }); });
   return L;
 }
-function mettrePause(motif) { if (etat !== 'course' || pause || !course || course.phase === 'finie') return; pause = true; RADIO.taire(); reglage.motif = motif; focus = 0; taireMoteurs(); dessiner(); direEcran(); }
+function mettrePause(motif) { if (etat !== 'course' || pause || intro || !course || course.phase === 'finie') return; pause = true; RADIO.taire(); reglage.motif = motif; focus = 0; taireMoteurs(); QUAL.calme(); dessiner(); direEcran(); }
 window.touche = touche;
 window.enPause = function () { mettrePause(''); taireMoteurs(); SON.veille(); };
 window.auRetour = function () { SON.reprendre(); };
@@ -238,8 +239,10 @@ NET.surChange = function (q, j) {
 };
 SON.surMorceau = function () { direMusique(); };
 NET.surMessage = function (j, o) {
-  if (o.t === 'bonus') { var m = motoDe(j); if (m && etat === 'course' && !pause) course.utiliser(m); }
-  else if (o.t === 'pouvoir') { var mp = motoDe(j); if (mp && etat === 'course' && !pause) course.pouvoir(mp); }
+  if (o.t === 'passer') passerIntro();
+  else if (o.t === 'apercu') { var id0 = persoDe(String(o.a)) ? String(o.a) : ''; if (j.vise !== id0) { j.vise = id0; if (id0 && etat !== 'course' && etat !== 'charge') PILOTE_PARLE.dire(id0); if (etat === 'accueil') dessiner(); } }
+  else if (o.t === 'bonus') { var m = motoDe(j); if (m && etat === 'course' && !pause && !intro) course.utiliser(m); }
+  else if (o.t === 'pouvoir') { var mp = motoDe(j); if (mp && etat === 'course' && !pause && !intro) course.pouvoir(mp); }
   else if (o.t === 'klaxon') klaxonner(j);
   else if (o.t === 'musique' && NET.hote() === j) { // joueur 1 : morceau choisi, ou suivant
     SON.init(); SON.reprendre(); var id = String(o.id || ''); if (o.suivant && reglage.musique === 'radio') { SON.musique('radio', true); return; } if (o.suivant) { var L = MORCEAUX.map(function (m) { return m.id; }); id = L[(L.indexOf(SON.enCours()) + 1) % L.length]; }
@@ -252,26 +255,29 @@ NET.surMessage = function (j, o) {
 function ressentir(m, k, plus) { if (m.pilote.j) NET.envoyer(m.pilote.j, { t: 'fx', k: k, o: typeof plus === 'string' ? plus : '', p: k === 'bord' ? Math.round(borner(1500 / Math.max(m.v, 1), 48, 110)) : 0 }); } // vibration et éclair sur le téléphone ; p : écart des bandes rugueuses en ms
 function course0() { return CIRCUITS[reglage.enCours].theme; }
 function klaxonner(j) {
-  var m = motoDe(j), v = m && vueDe(m), n = performance.now(); if (!v || etat !== 'course' || pause || n - (j.klax || 0) < 380 || PHOTO.enCours()) return; j.klax = n;
-  SON.klaxon(m.pilote.perso.id, v.pan); EFX.ecran(v, 'klaxon', m); EFX.decor('klaxon', m); v.klax = 1;
-  if (course.klaxonner(m)) { setTimeout(function () { SON.fx('bete:' + course0(), v.pan); }, 320); if (!(v.msgT > 0)) message(v, 'Ouste !', 'Le klaxon fait fuir les bêtes', 1.1); }
+  var m = motoDe(j), v = m && vueDe(m), n = performance.now(); if (!v || etat !== 'course' || pause || intro || n - (j.klax || 0) < 380 || PHOTO.enCours()) return; j.klax = n;
+  SON.klaxon(m.pilote.perso.id, v.pan); EFX.decor('klaxon', m); v.klax = 1;
+  if (course.klaxonner(m)) { setTimeout(function () { SON.fx('bete:' + course0(), v.pan); }, 320); message(v, 'Ouste !', 'Le klaxon fait fuir les bêtes', 1.1, 0); }
 }
 
 // ---------- Rendu ----------
+// Fluidité : la définition de l'image ne change jamais pendant que la course roule, cela figerait l'écran. Si la TV ne suit pas, le jeu passe aussitôt
+// à 30 images par seconde bien régulières ; le palier suivant s'applique au prochain arrêt (pause, boss) ou à la course d'après, et reste mémorisé.
+var PALIERS = { auto: [[720, 1], [540, 1], [720, 2], [540, 2], [432, 2]], auto4: [[648, 1], [486, 1], [648, 2], [486, 2], [400, 2]], haute: [[1080, 1], [1080, 2]], fluide: [[540, 1], [540, 2], [400, 2]] }; // [définition, 1 : 60 images/s, 2 : 30]
 var QUAL = {
-  max: 1, ech: 1, plafond: 9, T: [], calme: 0,
-  init: function () {
-    var h = Math.round(innerHeight * (window.devicePixelRatio || 1));
-    this.max = Math.min(h, reglage.qualite === 'fluide' ? 540 : 1080); this.h = reglage.qualite === 'haute' ? this.max : Math.min(this.max, reglage.qualite === 'fluide' ? 540 : 720); this.plafond = 9999; this.T = []; this.calme = 0; this.appliquer();
-  },
-  appliquer: function () { if (!RENDU) return; var h = Math.round(this.h), w = Math.round(h * innerWidth / innerHeight); RENDU.setSize(w, h, false); },
-  mesurer: function (ms) { // ajuste la définition à la puissance de la TV
-    if (reglage.qualite !== 'auto' || ms > 250) return;
-    if (vues.some(function (v) { var m = v.moto; if (m.vol || m.turboT > 0 || m.deltaT > 0) v.agite = 1.5; return v.agite > 0 && (v.agite -= ms / 1000) > 0; })) return; // jamais de changement de définition pendant un saut : l'image se figerait
-    this.T.push(ms); if (this.T.length < 45) return;
-    var t = this.T.sort(function (a, b) { return a - b; })[22]; this.T = [];
-    if (t > 21 && this.h > 400) { this.plafond = this.h; this.h = Math.max(400, this.h * (t > 36 ? 0.76 : 0.87)); this.calme = 0; this.appliquer(); }
-    else if (t < 17.6 && this.h < this.max) { if (++this.calme > 6) { var n = Math.min(this.max, this.h * 1.15); if (n < this.plafond * 0.98) { this.h = n; this.appliquer(); } this.calme = 0; } }
+  h: 0, cadence: 1, n: 1, e: 0, suite: 0, T: [], tard: 0,
+  liste: function () { var q = reglage.qualite; return PALIERS[q === 'auto' && this.n > 2 ? 'auto4' : q]; },
+  cle: function () { return reglage.qualite + (this.n > 2 ? 4 : this.n); },
+  init: function (n) { this.n = n || this.n; var M = lireStock('ra_fluide', {})[this.cle()]; this.e = this.suite = M && Date.now() - M.t < 4 * 864e5 ? borner(M.e, 0, this.liste().length - 1) : 0; this.regler(); }, // nouvel essai au bout de 4 jours
+  regler: function () { var L = this.liste()[this.e], h = Math.min(Math.round(innerHeight * (window.devicePixelRatio || 1)), L[0]); this.cadence = L[1]; this.T = []; this.tard = 0; if (h !== this.h) { this.h = h; this.appliquer(); } },
+  appliquer: function () { if (RENDU) RENDU.setSize(Math.round(this.h * innerWidth / innerHeight), this.h, false); },
+  calme: function () { if (this.suite !== this.e) { this.e = this.suite; this.regler(); } }, // appelé quand l'image est arrêtée
+  mesurer: function (ms) { // ms : temps écoulé depuis l'image précédente
+    if (ms > 400) return; this.T.push(ms); if (this.T.length < 60) return;
+    var but = this.cadence * 16.7, t = this.T.filter(function (x) { return x > but * 1.45; }).length / this.T.length; this.T = [];
+    if (t < 0.16) { this.tard = 0; return; } if (++this.tard < 2) return; this.tard = 0;
+    var L = this.liste(), k = this.cadence > 1 && L[this.suite][1] < 2 ? this.suite + 2 : this.suite + (this.cadence > 1 || this.suite === this.e ? 1 : 0); this.suite = Math.min(k, L.length - 1); this.cadence = 2;
+    var M = lireStock('ra_fluide', {}); M[this.cle()] = { e: this.suite, t: Date.now() }; ecrireStock('ra_fluide', M);
   }
 };
 function initRendu() {
@@ -297,13 +303,13 @@ function preparerCourse(i, pilotes, met, t0) { // le décor est prêt : pilotes,
     var n = pilotes.length, grille = pilotes.slice();
     if (camp && camp.etape > 0) grille.sort(function (a, b) { return (camp.points[a.cle] || 0) - (camp.points[b.cle] || 0); }); // le dernier du championnat part devant
     else for (var q = n - 1; q > 0; q--) { var z = Math.floor(Math.random() * (q + 1)), t = grille[q]; grille[q] = grille[z]; grille[z] = t; }
-    course = new Course(TRACES[i], grille, { tours: reglage.tours, aide: reglage.aide, niveau: NIVEAUX[reglage.niveau], meteo: met }); if (reglage.boss === 'non') course.boss.etat = 'fini'; monde.objMares = monde.poserMares(course.mares); PHOTO.vider();
+    course = new Course(TRACES[i], grille, { tours: reglage.tours, aide: reglage.aide, niveau: NIVEAUX[reglage.niveau], meteo: met, rythme: reglage.rythme }); if (reglage.boss === 'non') course.boss.etat = 'fini'; monde.objMares = monde.poserMares(course.mares); PHOTO.vider();
     course.motos.forEach(function (m) { if (m.pilote.j && !m.pilote.j.la) m.absent = true; });
     preparerVues().concat(function () { avancer(0, 'Derniers réglages'); chauffer().forEach(function (f) { E.push(f); }); }).forEach(function (f) { E.push(f); });
   }], jeton = ++chargement;
   enchainer(E, { jeton: jeton, pas: function (n, t) { avancer(0.55 + 0.45 * n / Math.max(t, 34)); }, fini: function () {
     enCharge = false; $('hud').style.visibility = ''; if (CHG.pannes.length > avant || !vues.length) { renoncer(); return; }
-    CHG.duree = [performance.now() - t0, t1 - t0]; vues.forEach(function (v) { CHAUFFE.forEach(function (k) { v.el[k].classList.add('chauffe'); }); if (v.moto.pilote.j && !v.moto.pilote.j.la) { v.moto.absent = true; v.el.absent.classList.add('on'); } }); setTimeout(function () { vues.forEach(function (v) { CHAUFFE.forEach(function (k) { v.el[k].classList.remove('chauffe'); }); }); }, 700);
+    CHG.duree = [performance.now() - t0, t1 - t0]; vues.forEach(function (v) { if (v.moto.pilote.j && !v.moto.pilote.j.la) { v.moto.absent = true; v.el.absent.classList.add('on'); } });
     feux = 0; reste = 0; dernier = 0; pause = false; etat = 'course'; dessiner(); direEcran();
     NET.tous({ t: 'calibrer' }); SON.init(); SON.reprendre();
     SON.course(true); SON.ambiance(met); setTimeout(annoncer, 700);
@@ -311,101 +317,87 @@ function preparerCourse(i, pilotes, met, t0) { // le décor est prêt : pilotes,
     if (CHG.pannes.length) informer('Décor incomplet : ' + CHG.pannes[0]);
   } });
 }
-var CHAUFFE = ['feu', 'vitesse', 'lent', 'glu', 'boue', 'brume'];
 function renoncer() { var p = CHG.pannes[0] || 'erreur inconnue'; $('hud').style.visibility = ''; camp = null; finCourse(); vider(); aller('accueil'); informer('Chargement impossible : ' + p); charger(0, 'beau'); }
 function taireMoteurs() { SON.moteurs([]); }
-function finCourse() { SON.course(false); SON.ambiance(''); if (PHOTO.enCours()) { var ci = $('cine'); if (ci) ci.parentNode.removeChild(ci); $('hud').style.display = ''; PHOTO.vider(); } if (monde && monde.objMares) { monde.scene.remove(monde.objMares); monde.objMares = null; } if (monde && monde.paravents) monde.paravents.forEach(function (q) { q.t = -99; q.g.visible = true; }); if (monde && monde.boss) { monde.boss.g.visible = false; monde.boss.haut = 0; monde.boss.tirs.forEach(function (t) { t[0].visible = t[1].visible = false; }); } $('disque').classList.remove('on'); if (course) course.motos.forEach(function (m) { if (m.pilote.j) m.pilote.j.enCourse = false; }); course = null; $('hud').innerHTML = ''; vues = []; taireMoteurs(); corps.forEach(function (c) { if (monde) monde.scene.remove(c.g, c.ombre); if (c.phare) monde.scene.remove(c.phare); }); corps = []; guidons.forEach(function (g) { scG.remove(g.g); g.liberer(); }); guidons = []; EFX.retirer(); if (monde && monde.objBonus) { monde.objBonus.concat(monde.objFlaques, monde.objObst, monde.objRampes || [], monde.objMissiles || []).forEach(function (o) { monde.scene.remove(o); }); monde.objBonus = monde.objRampes = monde.objMissiles = null; } jeter(jetCourse); if (monde && monde.base) jeter2(monde); }
+function finCourse() { SON.course(false); SON.ambiance(''); if (PHOTO.enCours()) { var ci = $('cine'); if (ci) ci.parentNode.removeChild(ci); $('hud').style.display = ''; PHOTO.vider(); } if (monde) ['objMares', 'objFleches', 'objBandes'].forEach(function (k) { if (monde[k]) { monde.scene.remove(monde[k]); monde[k] = null; } }); if (intro) finIntro(true); if (monde && monde.paravents) monde.paravents.forEach(function (q) { q.t = -99; q.g.visible = true; }); if (monde && monde.boss) { monde.boss.g.visible = false; monde.boss.haut = 0; monde.boss.tirs.forEach(function (t) { t[0].visible = t[1].visible = false; }); } $('disque').classList.remove('on'); if (course) course.motos.forEach(function (m) { if (m.pilote.j) m.pilote.j.enCourse = false; }); course = null; $('hud').innerHTML = ''; vues = []; taireMoteurs(); corps.forEach(function (c) { if (monde) monde.scene.remove(c.g, c.ombre); if (c.phare) monde.scene.remove(c.phare); }); corps = []; guidons.forEach(function (g) { scG.remove(g.g); g.liberer(); if (g.calque) { scG.remove(g.calque); g.calque.geometry.dispose(); g.calque.material.dispose(); } }); guidons = []; EFX.retirer(); if (monde && monde.objBonus) { monde.objBonus.concat(monde.objFlaques, monde.objObst, monde.objRampes || [], monde.objMissiles || []).forEach(function (o) { monde.scene.remove(o); }); monde.objBonus = monde.objRampes = monde.objMissiles = null; } jeter(jetCourse); if (monde && monde.base) jeter2(monde); }
 function jeter2(M) { M.jetables.splice(M.base).forEach(function (x) { x.dispose(); }); } // objets propres à la course finie ; le décor reste prêt pour la suivante
 
 function preparerVues() {
   var H = $('hud'), hum = course.motos.filter(function (m) { return m.humain; }).sort(function (a, b) { return a.pilote.j.num - b.pilote.j.num; }), n = hum.length;
   var R = { 1: [[0, 0, 1, 1, 0]], 2: [[0, 0, 1, 0.5, -0.35], [0, 0.5, 1, 0.5, 0.35]], 3: [[0, 0, 0.5, 0.5, -0.6], [0.5, 0, 0.5, 0.5, 0.6], [0, 0.5, 0.5, 0.5, -0.6]], 4: [[0, 0, 0.5, 0.5, -0.6], [0.5, 0, 0.5, 0.5, 0.6], [0, 0.5, 0.5, 0.5, -0.6], [0.5, 0.5, 0.5, 0.5, 0.6]] }[n];
-  H.innerHTML = ''; H.style.setProperty('--e', n === 1 ? 1.12 : n === 2 ? 0.84 : 0.8); vues = []; corps = [];
+  H.innerHTML = ''; H.className = 'n' + n; H.style.setProperty('--e', n === 1 ? 1.12 : n === 2 ? 0.84 : 0.8); vues = []; corps = []; QUAL.init(n); intro = null;
   var E = course.motos.map(function (m, i) { return function () { corps[i] = creerCorps(m.pilote, jetCourse); }; }); // motos vues de l'extérieur, une par étape
-  E.push(function () { monde.objBonus = course.bonus.map(monde.creerBonus); monde.objFlaques = []; monde.objObst = course.obstacles.map(monde.creerObstacle); }, function () { monde.objRampes = course.rampes.map(monde.creerRampe); monde.objMissiles = [0, 1, 2, 3].map(monde.creerMissile); }, function () { EFX.installer(monde); });
+  E.push(function () { monde.objBonus = course.bonus.map(monde.creerBonus); monde.objFleches = monde.poserFleches(course.bonus); monde.objBandes = monde.poserBandes(course.bandes); monde.objFlaques = []; monde.objObst = course.obstacles.map(monde.creerObstacle); }, function () { monde.objRampes = course.rampes.map(monde.creerRampe); monde.objMissiles = [0, 1, 2, 3].map(monde.creerMissile); }, function () { EFX.installer(monde); });
   hum.forEach(function (m, i) { E.push(function () { creerVue(m, i, n, R[i], H); }); });
   E.push(function () { finirVues(n, H); });
   return E;
 }
 function creerCorps(pil, jet) {
-    var geo = MOTO.modele(pil.perso), me = new THREE.Group(), co = new THREE.Mesh(geo.corps, mats.moto), en = new THREE.Mesh(geo.encre, mats.encre), g = new THREE.Group(), pv = new THREE.Group(), fig = new THREE.Group(), et = MOTO.etiquette(pil.nom, pil.perso, IMAGES.visages), sm = new THREE.SpriteMaterial({ map: et, transparent: true, depthWrite: false, fog: false }), sp = new THREE.Sprite(sm), id = pil.perso.id;
-    me.add(co, en); jet.push(et, sm);
-    if (id !== 'kong' && id !== 'reynard') { var eg = MOTO.ecusson(pil.perso), ec = new THREE.Mesh(eg, mats.dos); ec.position.set(0, 1.2, id === 'barnabe' ? 0.45 : 0.42); ec.rotation.x = -0.3; me.add(ec); jet.push(eg); }
+    var geo = MOTO.modele(pil.perso), me = new THREE.Group(), A = new THREE.Mesh(geo.pres, mats.moto), B = new THREE.Mesh(geo.mi, mats.moto), C = new THREE.Mesh(geo.loin, mats.moto), ec = null, g = new THREE.Group(), pv = new THREE.Group(), fig = new THREE.Group(), et = MOTO.etiquette(pil.nom, pil.perso, IMAGES.visages), sm = new THREE.SpriteMaterial({ map: et, transparent: true, depthWrite: false, fog: false }), sp = new THREE.Sprite(sm), id = pil.perso.id;
+    me.add(A, B, C); B.visible = C.visible = false; jet.push(et, sm);
+    if (id !== 'kong' && id !== 'reynard') { var eg = MOTO.ecusson(pil.perso); ec = new THREE.Mesh(eg, mats.dos); ec.position.set(0, 1.2, id === 'barnabe' ? 0.45 : 0.42); ec.rotation.x = -0.3; me.add(ec); jet.push(eg); }
     var vo = monde.creerVoile(pil.perso); vo.position.set(0, 0.1, -0.05); vo.rotation.x = 0.3; var al = null; if (id === 'raptor') { al = monde.creerAiles(pil.perso); al.position.set(0, 0.35, 0.1); fig.add(al); } fig.position.y = 0.95; pv.position.set(0, -0.95, 0.66); me.position.z = -0.66; pv.add(me); fig.add(pv, vo); g.add(fig); g.rotation.order = 'YXZ'; monde.scene.add(g); sp.renderOrder = 8; g.add(sp);
-    return { g: g, pv: pv, fig: fig, me: me, voile: vo, ailes: al, encre: en, sp: sp, ombre: monde.creerOmbre(), phare: monde.creerPhare ? monde.creerPhare() : null };
+    return { g: g, pv: pv, fig: fig, me: me, voile: vo, ailes: al, pres: A, mi: B, loin: C, ecusson: ec, sp: sp, ombre: monde.creerOmbre(), phare: monde.creerPhare ? monde.creerPhare() : null };
 }
-function creerGuidon(perso) {
-  var g = new MOTO.Guidon(mats, perso), ai = monde.creerVoile(perso); ai.position.set(0, -0.36, 0.02); ai.scale.setScalar(0.62); scG.add(g.g); g.g.add(ai); g.voile = ai;
+function creerGuidon(perso, n) {
+  var g = new MOTO.Guidon(mats, perso, n > 2), ai = monde.creerVoile(perso); ai.position.set(0, -0.36, 0.02); ai.scale.setScalar(0.62); scG.add(g.g); g.g.add(ai); g.voile = ai;
   if (perso.id === 'raptor') { g.ailes = monde.creerAiles(perso); g.ailes.position.set(0, -0.05, -0.05); g.ailes.scale.setScalar(0.62); g.g.add(g.ailes); } return g;
 }
 function creerVue(m, i, n, r, H) {
     var e = document.createElement('div'); e.className = 'vue'; e.style.cssText = 'left:' + r[0] * 100 + '%;top:' + r[1] * 100 + '%;width:' + r[2] * 100 + '%;height:' + r[3] * 100 + '%;--c:' + m.pilote.c;
-    e.innerHTML = '<div class="garde"></div><div class="vitesse"></div><div class="feu"></div><div class="lent"></div><div class="glu"></div><div class="boue"></div><div class="brume"></div><div class="aura"></div><div class="alerte"><b>' + icone('missile') + '<span>Missile !</span></b></div><div class="fxs"></div><div class="rang"><span class="n"></span><span class="s"></span></div><div class="qui">' + visage(m.pilote.perso.id) + '<span>' + esc(m.pilote.nom) + '</span></div><div class="pouv"><i></i>' + icone('pouvoir') + '<em>' + POUVOIRS[m.pilote.perso.id].nom + '</em></div><div class="chrono"><span class="tr"></span><small class="tp"></small></div><div class="objet vide"></div><div class="boucl"></div><div class="leve">Cabre ! Lève le téléphone</div><div class="msg"></div><div class="noir"></div><div class="eclair"></div><div class="absent"><span>Téléphone déconnecté<br>Rescannez le QR code (touche Retour)</span></div>';
-    H.appendChild(e); var el = { fx: e.querySelector('.fxs') }; ['garde', 'vitesse', 'feu', 'lent', 'glu', 'brume', 'boue', 'alerte', 'aura', 'pouv', 'rang', 'chrono', 'objet', 'boucl', 'leve', 'msg', 'noir', 'eclair', 'absent'].forEach(function (k) { el[k] = e.querySelector('.' + k); });
-    el.n = e.querySelector('.n'); el.s = e.querySelector('.s'); el.tr = e.querySelector('.tr'); el.tp = e.querySelector('.tp'); el.boue.style.backgroundImage = imgBoue(i); el.vitesse.style.backgroundImage = imgVitesse(); el.feu.style.backgroundImage = EFX.brasier(); el.glu.style.backgroundImage = EFX.glu(); el.brume.innerHTML = EFX.brume();
-    var g = creerGuidon(m.pilote.perso); guidons.push(g);
-    vues.push({ moto: m, r: r, el: el, g: g, pan: r[4], ech: n === 1 ? 1.12 : n === 2 ? 0.84 : 0.8, tangue: 0, cache: {}, msgT: 0, ralenti: 0, fov: 60, sec: 0, cpt: i * 0.03 }); if (m.absent) el.absent.classList.add('on');
+    e.innerHTML = '<div class="alerte"><b>' + icone('missile') + '<span>Missile !</span></b></div><div class="rang"><span class="n"></span><span class="s"></span></div><div class="qui">' + visage(m.pilote.perso.id) + '<span>' + esc(m.pilote.nom) + '</span></div><div class="pouv"><i></i>' + icone('pouvoir') + '<em>' + POUVOIRS[m.pilote.perso.id].nom + '</em></div><div class="chrono"><span class="tr"></span><small class="tp"></small></div><div class="objet vide"></div><div class="boucl"></div><div class="leve">Cabre ! Lève le téléphone</div><div class="msg"></div><div class="noir"></div><div class="absent"><span>Téléphone déconnecté<br>Rescannez le QR code (touche Retour)</span></div>';
+    H.appendChild(e); var el = {}; ['alerte', 'pouv', 'rang', 'chrono', 'objet', 'boucl', 'leve', 'msg', 'noir', 'absent'].forEach(function (k) { el[k] = e.querySelector('.' + k); });
+    el.n = e.querySelector('.n'); el.s = e.querySelector('.s'); el.tr = e.querySelector('.tr'); el.tp = e.querySelector('.tp');
+    var g = creerGuidon(m.pilote.perso, n); guidons.push(g); g.calque = EFX.calque(); scG.add(g.calque);
+    vues.push({ eclats: [], voileT: 0, sonneT: 0, libre: 9, calque: g.calque, moto: m, r: r, el: el, g: g, pan: r[4], ech: n === 1 ? 1.12 : n === 2 ? 0.84 : 0.8, tangue: 0, cache: {}, msgT: 0, ralenti: 0, fov: 60, sec: 0, cpt: i * 0.03 }); if (m.absent) el.absent.classList.add('on');
 }
 function finirVues(n, H) {
   function trait(l, t, w, h) { var d = document.createElement('div'); d.className = 'trait'; d.style.cssText = 'left:' + l + ';top:' + t + ';width:' + w + ';height:' + h; H.appendChild(d); }
   if (n > 1) trait('0', 'calc(50% - .2rem)', '100%', '.4rem'); if (n > 2) trait('calc(50% - .2rem)', '0', '.4rem', '100%');
   // Plan du circuit
-  carte = document.createElement('canvas'); var ta = n === 3 ? 21 : n === 4 ? 9.6 : 12; carte.className = 'carte'; carte.width = carte.height = 240;
-  var cl = null; if (n === 3) { cl = document.createElement('div'); cl.className = 'classement'; cl.style.cssText = 'left:calc(50% + .2rem);top:calc(50% + .2rem);width:calc(50% - .2rem);height:calc(50% - .2rem)'; cl.innerHTML = '<ol></ol>'; H.appendChild(cl); carte.style.position = 'static'; cl.insertBefore(carte, cl.firstChild); }
+  carte = document.createElement('div'); var ta = n === 3 ? 21 : n === 4 ? 9.6 : 12; carte.className = 'carte'; carte.taille = n === 1 || n === 3 ? ta : ta - 0.7;
+  var cl = null; if (n === 3) { cl = document.createElement('div'); cl.className = 'classement'; cl.style.cssText = 'left:calc(50% + .2rem);top:calc(50% + .2rem);width:calc(50% - .2rem);height:calc(50% - .2rem)'; cl.innerHTML = '<ol></ol>'; H.appendChild(cl); carte.style.position = 'relative'; cl.insertBefore(carte, cl.firstChild); }
   else { H.appendChild(carte); carte.style.cssText = n === 4 ? 'left:calc(50% - ' + ta / 2 + 'rem);top:calc(50% - ' + (ta + 0.2) + 'rem);border-radius:2rem 2rem 0 0;background:#2f1b5a;border:.35rem solid #ffcf3f;border-bottom:0' : n === 2 ? 'right:1.6rem;bottom:1rem;border-radius:2rem;background:#2f1b5a;border:.35rem solid #ffcf3f' : 'right:2rem;top:9rem'; }
   carte.style.width = carte.style.height = ta + 'rem'; carteListe = cl ? cl.querySelector('ol') : null; prepCarte();
   var f = document.createElement('div'); f.className = 'feux'; f.id = 'feux'; f.innerHTML = '<i></i><i></i><i></i>'; H.appendChild(f);
   var z = document.createElement('div'); z.className = 'fin60'; z.id = 'fin60'; z.style.display = 'none'; H.appendChild(z);
 }
-var carte = null, carteFond = null, carteListe = null, carteT = 0, imgs = {};
+var carte = null, carteListe = null, carteT = 0;
 function prepCarte() {
   carteT = 0;
   var P = course.piste, i, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (i = 0; i < P.N; i++) { x0 = Math.min(x0, P.x[i]); x1 = Math.max(x1, P.x[i]); z0 = Math.min(z0, P.z[i]); z1 = Math.max(z1, P.z[i]); }
   var k = 178 / Math.max(x1 - x0, z1 - z0); carte.map = function (x, z) { return [120 + (x - (x0 + x1) / 2) * k, 120 + (z - (z0 + z1) / 2) * k]; };
   carte.rampes = course.rampes.map(function (r) { var q = P.point(r.s, 0, 0); return carte.map(q.x, q.z); });
-  carteFond = TEX.toile(240, 240); var g = carteFond.getContext('2d'); [[16, '#2a1233'], [8, '#ffffff']].forEach(function (s) { g.lineWidth = s[0]; g.strokeStyle = s[1]; g.lineJoin = 'round'; g.beginPath(); for (i = 0; i < P.N; i += 5) { var p = carte.map(P.x[i], P.z[i]); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.closePath(); g.stroke(); });
-  carte.rampes.forEach(function (q) { g.fillStyle = '#2a1233'; g.fillRect(q[0] - 8, q[1] - 8, 16, 16); g.fillStyle = '#ffcf2e'; g.fillRect(q[0] - 5, q[1] - 5, 10, 10); });
+  var carteFond = TEX.toile(240, 240), g = carteFond.getContext('2d'); carte.innerHTML = ''; carte.appendChild(carteFond); carte.ordre = ''; carte.pions = course.motos.map(function (m) { var d = document.createElement('i'); d.className = m.humain ? 'hum' : ''; d.style.background = m.pilote.c; carte.appendChild(d); return d; }); [[16, '#2a1233'], [8, '#ffffff']].forEach(function (s) { g.lineWidth = s[0]; g.strokeStyle = s[1]; g.lineJoin = 'round'; g.beginPath(); for (i = 0; i < P.N; i += 5) { var p = carte.map(P.x[i], P.z[i]); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.closePath(); g.stroke(); });
+  carte.rampes.forEach(function (q) { g.fillStyle = '#2a1233'; g.fillRect(q[0] - 8, q[1] - 8, 16, 16); g.fillStyle = '#ffcf2e'; g.fillRect(q[0] - 5, q[1] - 5, 10, 10); }); majCarte();
 }
-function majCarte() {
-  var g = carte.getContext('2d'); g.clearRect(0, 0, 240, 240); g.drawImage(carteFond, 0, 0);
-  course.motos.slice().sort(function (a, b) { return a.humain - b.humain; }).forEach(function (m) { var p = course.piste.point(posDe(m), 0, 0), q = carte.map(p.x, p.z); g.beginPath(); g.arc(q[0], q[1], m.humain ? 11 : 7.5, 0, 7); g.fillStyle = '#2a1233'; g.fill(); g.beginPath(); g.arc(q[0], q[1], m.humain ? 8.5 : 5.5, 0, 7); g.fillStyle = m.pilote.c; g.fill(); });
-  if (carteListe) carteListe.innerHTML = course.ordre.map(function (m) { return '<li class="' + (m.humain ? '' : 'ordi') + '" style="--c:' + m.pilote.c + '"><i>' + m.place + '</i>' + visage(m.pilote.perso.id) + '<span>' + esc(m.pilote.nom) + '</span></li>'; }).join('');
+function majCarte() { // le fond n'est dessiné qu'une fois, seules les pastilles glissent
+  var P = course.piste, i, D = carte.pions; for (i = 0; i < course.motos.length; i++) { P.pos(posDe(course.motos[i]), 0, 0, ptC); var q = carte.map(ptC.x, ptC.z); D[i].style.transform = 'translate(' + (q[0] / 240 * carte.taille).toFixed(2) + 'rem,' + (q[1] / 240 * carte.taille).toFixed(2) + 'rem)'; }
+  if (carteListe) { var k = course.ordre.map(function (m) { return m.num; }).join(); if (k !== carte.ordre) { carte.ordre = k; carteListe.innerHTML = course.ordre.map(function (m) { return '<li class="' + (m.humain ? '' : 'ordi') + '" style="--c:' + m.pilote.c + '"><i>' + m.place + '</i>' + visage(m.pilote.perso.id) + '<span>' + esc(m.pilote.nom) + '</span></li>'; }).join(''); } }
 }
-function imgBoue(i) {
-  if (imgs['b' + i]) return imgs['b' + i]; var c = TEX.toile(480, 270), g = c.getContext('2d'), r = hasard(90 + i), k, j;
-  function eclat(x, y, R, coul) { // tache aux bords déchirés, avec des éclaboussures en étoile
-    var n = 46, p = [], i, ph = r() * 9; for (i = 0; i < n; i++) p.push(R * (0.62 + 0.16 * Math.sin(i * 0.8 + ph) + r() * 0.2 + (r() < 0.2 ? r() * 0.62 : 0)));
-    g.fillStyle = coul; g.beginPath(); for (i = 0; i <= n; i++) { var a = i / n * 6.2832, q = p[i % n]; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.9); } g.fill();
-    for (i = 0; i < R * 0.9; i++) { var b = r() * 6.28, d = R * (0.9 + r() * r() * 1.5), t = R * (0.02 + r() * 0.075); g.beginPath(); g.ellipse(x + Math.cos(b) * d, y + Math.sin(b) * d * 0.9, t * (1 + r() * 2.2), t, b, 0, 7); g.fill(); }
-  }
-  for (k = 0; k < 24; k++) {
-    var x = r() * 480, y = r() * 250, R = 9 + r() * r() * 58; eclat(x, y, R, 'rgba(62,42,26,.96)'); eclat(x - R * 0.05, y - R * 0.07, R * 0.8, 'rgba(92,63,39,.9)');
-    for (j = 0; j < R * 1.6; j++) { var c1 = r() * 6.28, d1 = Math.sqrt(r()) * R * 0.6; g.fillStyle = r() < 0.5 ? 'rgba(48,32,20,.5)' : 'rgba(134,98,64,.4)'; g.beginPath(); g.ellipse(x + Math.cos(c1) * d1, y + Math.sin(c1) * d1, 1 + r() * 3, 1 + r() * 2, r() * 3, 0, 7); g.fill(); }
-  }
-  return imgs['b' + i] = EFX.url(c);
-}
-function imgVitesse() {
-  if (imgs.v) return imgs.v; var c = TEX.toile(480, 270), g = c.getContext('2d'), r = hasard(7), i;
-  for (i = 0; i < 110; i++) { var a = r() * 6.28, d = 0.62 + r() * 0.3, e = d + 0.14 + r() * 0.5, w = 0.004 + r() * 0.011; g.fillStyle = 'rgba(210,240,255,' + (0.2 + r() * 0.5) + ')'; g.beginPath(); g.moveTo(240 + Math.cos(a) * 240 * d, 112 + Math.sin(a) * 150 * d); g.lineTo(240 + Math.cos(a - w) * 250 * e, 112 + Math.sin(a - w) * 160 * e); g.lineTo(240 + Math.cos(a + w) * 250 * e, 112 + Math.sin(a + w) * 160 * e); g.fill(); }
-  return imgs.v = EFX.url(c);
-}
+var ptC = {};
 
 function poserCorps(c, m, dt) {
-  var P = course.piste, S = posDe(m), p = P.point(S, m.d, 0), cap = P.cap(S) + m.phi, pente = Math.atan(P.val(P.pente, S));
+  var P = course.piste, S = posDe(m), anneau = S > VRILLE, p = P.pos(S, m.d, 0), cap = P.cap(S) + m.phi + P.derive(S, m.d), pente = P.tangage(S);
   c.g.position.set(p.x, p.y + m.z, p.z); var fa = angleFigure(m); c.fig.rotation.set(m.assiette + (m.figure === 'salto' ? fa : 0), m.figure === 'toupie' ? fa : 0, m.figure === 'vrilleD' ? -fa : m.figure === 'vrilleG' ? fa : 0);
   c.ail = deployer(c.ail, m, dt); var oi = c.ailes && m.ailes, vl = oi ? c.ailes : c.voile; c.voile.visible = !oi && c.ail > 0.02; if (c.ailes) c.ailes.visible = !!oi && c.ail > 0.02; if (vl.visible) vl.scale.set(c.ail, 0.6 + 0.4 * c.ail, 0.5 + 0.5 * c.ail); if (oi) battre(c.ailes);
   c.geant = (c.geant || 0) + ((m.powT > 0 && m.powK === 'barnabe' ? 1 : 0) - (c.geant || 0)) * Math.min(1, dt * 5); c.g.scale.setScalar(1 + c.geant * 1.25);
-  c.g.rotation.set(pente, -cap - Math.PI / 2, -m.lean * 0.92 - P.val(P.devers, S) * (m.v < 2 ? 1 : 0.2)); c.pv.rotation.x = m.cabre * 1.15;
+  c.g.rotation.set(pente, -cap - Math.PI / 2, -m.lean * 0.92 - P.val(P.devers, S) * (m.v < 2 ? 1 : 0.2)); if (anneau) tourner(c.g, P, S, 0, cap - P.cap(S), -m.lean * 0.92); c.pv.rotation.x = m.cabre * 1.15;
   var pb = monde ? ANIM.uP.value : 0; c.me.scale.set(1 + pb * 0.012, 1 - pb * 0.022, 1);
-  c.ombre.scale.setScalar(1 / (1 + m.z * 0.22)); c.ombre.position.set(p.x, p.y + 0.05 + (m.rampe ? m.z : 0), p.z); c.ombre.rotation.y = -cap - Math.PI / 2;
+  c.ombre.scale.setScalar(1 / (1 + m.z * 0.22)); c.ombre.position.set(p.x, p.y + 0.05 + (m.rampe ? m.z : 0), p.z); c.ombre.rotation.y = -cap - Math.PI / 2; c.cache = anneau;
   c.g.visible = m.resetT <= 0 || m.resetT > 0.7; c.me.visible = !(m.fantomeT > 0 && Math.floor(m.fantomeT * 9) % 2);
-  if (c.phare) { var q = P.point(S + 11, m.d + Math.sin(m.phi) * 9, 0.12); c.phare.position.set(q.x, q.y, q.z); c.phare.rotation.set(0, -P.cap(S + 11) - Math.PI / 2, 0); c.phare.visible = m.cabre < 0.2; }
+  if (c.phare) { var q = P.pos(S + 11, m.d + Math.sin(m.phi) * 9, 0.12); c.phare.position.set(q.x, q.y, q.z); c.phare.rotation.set(0, -P.cap(S + 11) - Math.PI / 2, 0); c.phare.visible = m.cabre < 0.2 && !anneau; }
 }
+// Dans l'anneau du looping : penché et tourné par rapport à la piste, et non plus par rapport au sol
+var tourE = new THREE.Euler(0, 0, 0, 'YXZ'), tourA = new THREE.Quaternion(), tourB = new THREE.Quaternion();
+function tourner(o, P, S, x, y, z) { tourA.setFromEuler(tourE.set(P.tangage(S), -P.cap(S) - Math.PI / 2, 0, 'YXZ')); tourB.setFromEuler(tourE.set(x, -y, z, 'YXZ')); o.quaternion.copy(tourA.multiply(tourB)); }
 function battre(g) { var b = Math.sin(monde.t * 5) * 0.28; g.children[0].rotation.z = b; g.children[1].rotation.z = -b; } // ailes de Raptor
 function deployer(a, m, dt) { a = a || 0; return borner(a + (m.deltaT > 0.25 ? 4.5 : -4) * dt, 0, 1); } // ouverture de la toile, 0 à 1
-function angleFigure(m) { if (!m.figure) return 0; var u = borner(m.figT / m.figD, 0, 1); return 6.2832 * (u * u * (3 - 2 * u) * 0.6 + u * 0.4); }
+function partFigure(m) { return m.figure ? borner(m.figT / m.figD, 0, 1) : 0; }
+function angleFigure(m) { var u = partFigure(m); return 6.2832 * u * u * u * (u * (6 * u - 15) + 10); } // part et s'arrête en douceur
+function pres(s, d) { var L = course.piste.L, i; for (i = 0; i < vues.length; i++) { var e = ((s - vues[i].moto.dist) % L + L * 1.5) % L - L / 2; if (e < d && e > -40) return true; } return false; } // à portée de vue d'au moins un joueur
 function majRoute() { // obstacles qui rebondissent sur la musique, ou s'envolent une fois percutés
-  var P = course.piste, L = P.L; function pres(s, d) { return vues.some(function (v) { var e = ((s - v.moto.dist) % L + L * 1.5) % L - L / 2; return e < d && e > -40; }); }
+  var P = course.piste, L = P.L;
   monde.objObst.forEach(function (g, i) {
     var o = course.obstacles[i], a = g.userData.a, f = o.vol; g.visible = (o.actif || (f && f.t < 1.6)) && pres(o.s, 210); if (!g.visible) return;
     if (f) { a.position.set(f.c * f.t, Math.max(0, f.h * f.t - 9 * f.t * f.t), -f.v * f.t * (1 - f.t * 0.22)); a.rotation.set(-f.t * 9, 0, f.c * f.t * 2); a.scale.setScalar(Math.max(0.01, Math.min(1, (1.6 - f.t) * 3))); g.userData.n.visible = false; }
@@ -419,42 +411,55 @@ function majRoute() { // obstacles qui rebondissent sur la musique, ou s'envolen
   monde.paravents.forEach(function (q) { // palissade du raccourci : enfoncée, elle revient au bout de 20 s
     q.g.visible = course.t - q.t > 20; if (q.g.visible) course.motos.forEach(function (m) { if (m.racc && q.g.visible && m.ru > q.u - 1.4 && m.ru < q.u + 5) { q.t = course.t; q.g.visible = false; EFX.decor('planches', m); } });
   });
-  monde.objMissiles.forEach(function (g, i) { var x = course.missiles[i]; g.visible = !!x; if (!x) return; var p = P.point(x.dist, x.d, x.h); g.position.set(p.x, p.y, p.z); g.rotation.set(Math.atan(P.val(P.pente, x.dist)), -P.cap(x.dist) - Math.PI / 2, 0); g.userData.f.rotation.z = Math.sin(x.T * 14) * 0.5; });
+  monde.objMissiles.forEach(function (g, i) { var x = course.missiles[i]; g.visible = !!x; if (!x) return; var p = P.pos(x.dist, x.d, x.h); g.position.set(p.x, p.y, p.z); g.rotation.set(Math.atan(P.val(P.pente, x.dist)), -P.cap(x.dist) - Math.PI / 2, 0); g.userData.f.rotation.z = Math.sin(x.T * 14) * 0.5; });
 }
 function rapportDe(v) { var S = [0, 12, 22, 32, 42, 52, 999], i = 1; while (v > S[i]) i++; var a = S[i - 1], b = i === 6 ? 66 : S[i]; return { n: i, r: borner(0.42 + 0.56 * (v - a) / (b - a), 0.14, 1) }; }
 
+function detail(c, dd, n) { // niveau de détail d'une moto selon sa distance
+  var a = n > 2 ? 3 : 10, b = n > 2 ? 18 : 40; c.pres.visible = dd < a; c.mi.visible = dd >= a && dd < b; c.loin.visible = dd >= b; if (c.ecusson) c.ecusson.visible = dd < 16; c.ombre.visible = dd < 60 && !c.cache;
+}
 function rendreVue(v, idx, dt, W, H) {
-  var m = v.moto, P = course.piste, r = v.r, large = r[2] / r[3] > 1.2, x = Math.round(r[0] * W), w = Math.round(r[2] * W), h = Math.round(r[3] * H), y = H - Math.round(r[1] * H) - h, a = w / h;
-  var base = large ? 41 : 60, tv = base + (m.v / 61) * 5 + (m.turboT > 0 ? 15 : 0) - (m.freinT > 0 || m.gommeT > 0 ? 4 : 0) + (m.vol ? 9 : 0) + (m.deltaT > 0 ? 7 : 0); v.fov += (tv - v.fov) * Math.min(1, dt * (m.turboT > 0 ? 7 : 4));
+  var m = v.moto, P = course.piste, r = v.r, nv = vues.length, large = r[2] / r[3] > 1.2, x = Math.round(r[0] * W), w = Math.round(r[2] * W), h = Math.round(r[3] * H), y = H - Math.round(r[1] * H) - h, a = w / h, t = v.t = (v.t || 0) + dt;
+  var base = large ? 41 : 60, tv = base + (m.v / 61) * 5 + (m.turboT > 0 ? m.mini ? 4 : 11 : 0) - (m.freinT > 0 || m.gommeT > 0 ? 3 : 0) + (m.vol ? 3 : 0) + (m.deltaT > 0 ? 6 : 0); v.fov += (tv - v.fov) * Math.min(1, dt * 3.2);
   cam.fov = v.fov; cam.aspect = a; cam.updateProjectionMatrix();
   v.geant = (v.geant || 0) + ((m.powT > 0 && m.powK === 'barnabe' ? 1 : 0) - (v.geant || 0)) * Math.min(1, dt * 5);
-  var S = lieuDe(m), roulis = m.lean * 0.46, p = P.point(S, m.d + Math.sin(m.lean) * 0.4, 1.45 - Math.abs(Math.sin(m.lean)) * 0.18 + m.cabre * 0.32 + v.geant * 2.1), pente = Math.atan(P.val(P.pente, S + 4));
-  v.sec = (v.sec || 0) * Math.pow(0.02, dt); var tr = (Math.random() - 0.5) * (0.0016 * m.v / 61 + v.sec * 0.05 + (m.turboT > 0 ? 0.008 : 0));
-  v.tangue *= Math.pow(0.012, dt); var tangue = v.tangue * Math.cos((course.t || 0) * 21) + (m.huileT > 0 ? Math.sin(m.huileT * 8) * 0.075 * Math.min(1, m.huileT) : 0) + (Math.random() - 0.5) * v.sec * 0.018 + (m.peurT > 0 ? Math.sin(m.peurT * 40) * 0.02 : 0);
-  v.tasse = (v.tasse || 0) * Math.pow(0.004, dt); var fa = angleFigure(m), sal = m.figure === 'salto' ? fa : 0, tou = m.figure === 'toupie' ? fa : 0; if (m.figure === 'vrilleD') tangue -= fa; else if (m.figure === 'vrilleG') tangue += fa;
+  var S = lieuDe(m), roulis = m.lean * 0.46, anneau = S > VRILLE, p = P.pos(S, m.d + Math.sin(m.lean) * 0.4, 1.45 - Math.abs(Math.sin(m.lean)) * 0.18 + m.cabre * 0.32 + v.geant * 2.1), pente = P.tangage(S, 4);
+  // Secousses en ondes régulières, amorties : jamais de tirage au hasard d'une image à l'autre
+  v.sec = (v.sec || 0) * Math.pow(0.02, dt); var tr = v.sec * (Math.sin(t * 41) * 0.022 + Math.sin(t * 67) * 0.012);
+  v.tangue *= Math.pow(0.012, dt); var tangue = v.tangue * Math.cos((course.t || 0) * 21) + (m.huileT > 0 ? Math.sin(m.huileT * 8) * 0.075 * Math.min(1, m.huileT) : 0) + Math.sin(t * 53) * v.sec * 0.008 + (m.peurT > 0 ? Math.sin(t * 34) * 0.014 * Math.min(1, m.peurT) : 0);
+  // Figure : le guidon fait le tour complet devant le pilote, le regard accompagne à peine. L'image reste stable et lisible.
+  v.tasse = (v.tasse || 0) * Math.pow(0.004, dt); var fa = angleFigure(m), pf = partFigure(m), arc = Math.sin(pf * Math.PI), arc2 = arc * arc, sal = 0, tou = 0; if (m.figure === 'salto') sal = arc2 * 0.17; else if (m.figure === 'toupie') tou = Math.sin(pf * 6.2832) * 0.2 * arc; else if (m.figure === 'vrilleD') tangue -= arc2 * 0.3; else if (m.figure === 'vrilleG') tangue += arc2 * 0.3;
   v.plane = (v.plane || 0) + ((m.deltaT > 0 ? 1 : 0) - (v.plane || 0)) * Math.min(1, dt * 3);
-  cam.position.set(p.x, p.y + tr + m.z - v.tasse * 0.5, p.z);
-  cam.rotation.set(pente + m.assiette * 0.75 + sal - v.tasse * 0.12 + m.cabre * 0.3 - (large ? 0.075 : 0.05) - v.plane * (0.05 + m.z * 0.012) - v.geant * 0.1 + tr * 0.4, -(P.cap(S) + m.phi + m.dir * 0.05) - Math.PI / 2 + tou, -roulis - P.val(P.devers, S) * 0.8 + tangue);
+  v.haut = (v.haut || 0) + (m.z - (v.haut || 0)) * Math.min(1, dt * (m.z > 0.02 ? 24 : 16)); // retombée adoucie
+  cam.position.set(p.x, p.y + tr + v.haut - v.tasse * 0.4, p.z);
+  cam.rotation.set(pente + m.assiette * 0.55 + sal - v.tasse * 0.09 + m.cabre * 0.3 - (large ? 0.075 : 0.05) - v.plane * (0.05 + m.z * 0.012) - v.geant * 0.1, -(P.cap(S) + P.derive(S, m.d) + m.phi + m.dir * 0.05) - Math.PI / 2 + tou, -roulis - P.val(P.devers, S) * 0.8 + tangue);
+  if (anneau) tourner(cam, P, S, pente - P.tangage(S) - v.tasse * 0.09 - (large ? 0.075 : 0.05) - v.geant * 0.1, P.derive(S, m.d) + m.phi + m.dir * 0.05, -roulis + tangue);
   monde.dome.position.copy(cam.position); monde.dome.updateMatrixWorld();
-  corps.forEach(function (c, i) { var o = course.motos[i], me = o === m; c.g.userData.vis = c.g.visible; if (me) c.g.visible = false; else { var dd = c.g.position.distanceTo(cam.position); c.encre.visible = dd < (vues.length > 2 ? 26 : 46); c.sp.visible = dd > 7 && dd < 150; var k = borner(dd / 20, 1, 4); c.sp.scale.set(2 * k, 0.625 * k, 1); c.sp.position.y = 2.35 + 0.32 * k; c.sp.updateMatrixWorld(); } });
+  for (var i = 0; i < corps.length; i++) { var c = corps[i]; c.vis = c.g.visible; if (course.motos[i] === m) { c.g.visible = false; c.ombre.visible = !c.cache; continue; } var dd = c.g.position.distanceTo(cam.position); if (dd > PORTEE[nv]) c.g.visible = false; detail(c, dd, nv); c.sp.visible = dd > 7 && dd < 110; if (c.sp.visible) { var k = borner(dd / 20, 1, 4); c.sp.scale.set(2 * k, 0.625 * k, 1); c.sp.position.y = 2.35 + 0.32 * k; c.sp.updateMatrixWorld(); } }
   RENDU.setViewport(x / RENDU.getPixelRatio(), y / RENDU.getPixelRatio(), w, h); RENDU.setScissor(x, y, w, h); RENDU.setScissorTest(true);
-  monde.voir(cam.position, vues.length === 1 ? 900 : vues.length === 2 ? 560 : 380); RENDU.render(monde.scene, cam);
-  corps.forEach(function (c) { c.g.visible = c.g.userData.vis; });
+  monde.voir(cam.position, nv); RENDU.render(monde.scene, cam);
+  for (i = 0; i < corps.length; i++) corps[i].g.visible = corps[i].vis;
   // Guidon, dessiné par-dessus avec sa propre caméra
-  var G = v.g, vib = m.v > 0.3 || m.cmd.gaz ? (Math.random() - 0.5) * 0.0011 : 0;
-  guidons.forEach(function (g) { g.g.visible = g === G; });
+  var G = v.g, vib = m.v > 0.3 || m.cmd.gaz ? Math.sin(t * 76) * 0.0005 : 0, fx = EFX.peindre(v, pause || intro ? 0 : dt, a);
+  for (i = 0; i < guidons.length; i++) { guidons[i].g.visible = guidons[i] === G; guidons[i].calque.visible = guidons[i] === G && fx; }
   camG.fov = base; camG.aspect = a; camG.updateProjectionMatrix();
   v.plonge = (v.plonge || 0) + (borner(-m.accel / 19, -0.7, 1) - (v.plonge || 0)) * Math.min(1, dt * 6);
-  G.g.position.set(0, (large ? -0.262 : -0.335) + m.cabre * 0.13 + (m.vol ? 0.03 : 0) - v.tasse * 0.05 - v.plonge * 0.016 + vib, large ? -0.72 : -0.62);
-  G.g.rotation.set(0.08 + m.cabre * 0.42 - v.plonge * 0.03, 0, -m.lean * 0.42); G.pivot.rotation.set(0, -m.dir * (0.05 + 0.2 * Math.max(0, 1 - m.v / 30)), 0);
+  G.g.position.set(0, (large ? -0.262 : -0.335) + m.cabre * 0.13 + arc2 * 0.07 - v.tasse * 0.05 - v.plonge * 0.016 + vib + Math.sin(t * 59) * v.sec * 0.006, (large ? -0.72 : -0.62) - arc2 * 0.24);
+  var br = -m.dir * (0.05 + 0.2 * Math.max(0, 1 - m.v / 30)) + (m.huileT > 0 ? Math.sin(m.huileT * 26) * 0.09 : 0) + v.tangue * 0.8, lache = Math.min(1, arc * 1.7); lache *= lache * (3 - 2 * lache);
+  G.g.rotation.set(0.08 + m.cabre * 0.42 - v.plonge * 0.03, 0, -m.lean * 0.42); G.pivot.rotation.set(m.figure === 'salto' ? fa : 0, br + (m.figure === 'toupie' ? fa : 0), m.figure === 'vrilleD' ? -fa : m.figure === 'vrilleG' ? fa : 0); // les mains lâchent, le guidon tourne, les mains reviennent
+  G.bras.rotation.y = br; G.bras.position.set(0, -0.3 * lache, 0.05 * lache); G.bras.visible = lache < 0.98;
   v.ail = deployer(v.ail, m, dt); var oi = G.ailes && m.ailes; G.voile.visible = !oi && v.ail > 0.02; if (G.ailes) { G.ailes.visible = !!oi && v.ail > 0.02; if (oi) { battre(G.ailes); G.ailes.scale.set(0.62 * v.ail, 0.62, 0.62); } } if (G.voile.visible) G.voile.scale.set(0.62 * v.ail, 0.62, 0.62 * (0.4 + 0.6 * v.ail));
-  v.klax = Math.max(0, (v.klax || 0) - dt * 4); G.klaxon(Math.sin(v.klax * Math.PI)); if (m.huileT > 0) G.pivot.rotation.y += Math.sin(m.huileT * 26) * 0.09; G.pivot.rotation.y += v.tangue * 0.8; G.g.position.y += (Math.random() - 0.5) * v.sec * 0.012;
+  v.klax = Math.max(0, (v.klax || 0) - dt * 4); G.klaxon(Math.sin(v.klax * Math.PI));
   RENDU.clearDepth(); RENDU.render(scG, camG);
 }
 
 function poser(el, cl, on, v, k) { if (v.cache[k] !== on) { v.cache[k] = on; el.classList.toggle(cl, on); } }
 function texte(el, t, v, k) { if (v.cache[k] !== t) { v.cache[k] = t; el.textContent = t; } }
-function message(v, t, s, d) { v.el.msg.innerHTML = esc(t) + (s ? '<small>' + esc(s) + '</small>' : ''); v.el.msg.classList.add('on'); v.msgT = d || 1.6; }
+// Peu de messages, jamais l'un sur l'autre : p = 0 seulement si l'écran est libre depuis un moment, 1 ordinaire, 2 important
+function message(v, t, s, d, p) {
+  p = p === undefined ? 1 : p; if (v.msgT > 0 && p < (v.msgP || 0)) return; if (p < 2 && (v.msgT > 0 || v.libre < (p ? 2.5 : 7))) return;
+  v.el.msg.innerHTML = esc(t) + (s ? '<small>' + esc(s) + '</small>' : ''); v.el.msg.classList.add('on'); v.msgT = d || 1.6; v.msgP = p; v.libre = 0;
+}
 function vueDe(m) { for (var i = 0; i < vues.length; i++) if (vues[i].moto === m) return vues[i]; return null; }
 
 function majHud(v, i, dt) {
@@ -462,10 +467,10 @@ function majHud(v, i, dt) {
   texte(el.n, String(m.place), v, 'n'); texte(el.s, rangTxt(m.place) + ' / ' + course.motos.length, v, 's');
   var tour = borner(m.tour + 1, 1, course.tours); texte(el.tr, 'Tour ' + tour + ' / ' + course.tours, v, 'tr');
   v.cpt -= dt;
+  v.libre += dt; texte(el.tp, m.fini ? duree(m.temps) : duree(course.depart).slice(0, -3), v, 'tp');
   if (v.cpt <= 0) {
-    v.cpt = 0.09; if ((v.tic = (v.tic || 0) + 1) % 3 === 1 || m.fini) texte(el.tp, m.fini ? duree(m.temps) : duree(course.depart).slice(0, -1), v, 'tp');
-    var R = rapportDe(m.v), reg = R.r; if (m.v < 1) reg = m.cmd.gaz ? 0.55 : 0.14;
-    v.g.compteur(Math.round(m.v * 3.6), reg, m.v < 0.3 && !m.cmd.gaz ? 'N' : String(R.n), m.turboT > 0, 'TOUR ' + tour + '/' + course.tours);
+    v.cpt = 0.1; var R = rapportDe(m.v), reg = R.r; if (m.v < 1) reg = m.cmd.gaz ? 0.55 : 0.14;
+    v.g.compteur(Math.round(m.v * 3.6), reg, m.v < 0.3 && !m.cmd.gaz ? 'N' : String(R.n), m.turboT > 0);
     SON.regler(i, reg, m.fini ? 0.2 : m.cmd.gaz, m.v, m.turboT > 0);
     var e = [m.place, tour, m.objet || '', m.bouclier ? 1 : 0, m.fini ? 1 : 0, Math.ceil(m.objetT), Math.floor(m.pouv * 20)].join(); if (j && v.cache.tel !== e) { v.cache.tel = e; NET.envoyer(j, { t: 'hud', p: m.place, n: course.motos.length, tour: tour, tours: course.tours, o: m.objet, r: Math.ceil(m.objetT), nomo: m.objet ? BONUS[m.objet].nom : '', b: m.bouclier, fini: m.fini, w: Math.floor(m.pouv * 100), wn: POUVOIRS[m.pilote.perso.id].nom }); }
   }
@@ -473,8 +478,8 @@ function majHud(v, i, dt) {
   if (v.cache.o !== m.objet) { v.cache.o = m.objet; v.cache.ct = 0; el.objet.classList.toggle('vide', !m.objet); if (m.objet) el.objet.innerHTML = '<div class="anneau">' + icone(m.objet) + '</div><span>' + BONUS[m.objet].nom + '<b></b></span>'; }
   if (m.objet && v.cache.ct !== ct) { v.cache.ct = ct; el.objet.firstChild.style.setProperty('--t', (m.objetT / REGLES.bonusDuree * 100).toFixed(1) + '%'); el.objet.querySelector('b').textContent = ct + ' s'; el.objet.classList.toggle('presse', ct <= 8); }
   var cb = m.bouclier ? Math.ceil(m.bouclierT) : 0; if (v.cache.cb !== cb) { v.cache.cb = cb; el.boucl.innerHTML = cb ? icone('bouclier') + '<b>' + cb + ' s</b>' : ''; }
-  poser(el.boue, 'on', m.boueT > 0.5, v, 'b'); poser(el.feu, 'on', m.turboT > 0.15, v, 'fe'); poser(el.lent, 'on', m.freinT > 0, v, 'le'); poser(el.glu, 'on', m.gommeT > 0, v, 'gl'); poser(el.brume, 'on', m.fumeeT > 0.6, v, 'br'); poser(el.alerte, 'on', m.alerteT > 0, v, 'al'); poser(el.vitesse, 'on', m.turboT > 0, v, 'v'); poser(el.garde, 'on', m.bouclier, v, 'g'); poser(el.noir, 'on', m.resetT > 0 && m.resetT < 1.0, v, 'no'); poser(el.eclair, 'on', m.flashT > 0.3, v, 'ec');
-  var pw = Math.round(m.pouv * 40); if (v.cache.pw !== pw) { v.cache.pw = pw; el.pouv.style.setProperty('--w', (m.pouv * 100).toFixed(0) + '%'); el.pouv.classList.toggle('plein', m.pouv >= 1); } var au = m.powT > 0 ? m.powK : ''; if (v.cache.au !== au) { v.cache.au = au; el.aura.className = 'aura' + (au ? ' on ' + au : ''); }
+  poser(el.alerte, 'on', m.alerteT > 0, v, 'al'); poser(el.noir, 'on', m.resetT > 0 && m.resetT < 1.0, v, 'no');
+  var pw = Math.round(m.pouv * 20); if (v.cache.pw !== pw) { v.cache.pw = pw; el.pouv.style.setProperty('--w', pw / 20); el.pouv.classList.toggle('plein', m.pouv >= 1); }
   // Invite à cabrer quand un bonus arrive dans l'axe
   var prox = false; if (!m.fini && !m.objet && m.v > 9) for (var q = 0; q < course.bonus.length; q++) { var b = course.bonus[q]; if (!b.actif) continue; var ds = (b.s - (m.dist % L) + 2 * L) % L; if (ds < Math.max(26, m.v * 1.15) && Math.abs(b.d - m.d) < 1.7) { prox = true; break; } }
   var tremplin = !m.fini && !m.vol && m.v > 6 && course.rampes.some(function (r) { var e = ((r.s - m.dist) % L + L) % L; return e < Math.max(22, m.v * 1.3) && Math.abs(m.d - r.d) < RAMPE.w; }) || !!m.rampe;
@@ -490,56 +495,49 @@ function traiter(evts) {
     if (e.type === 'fin') { var c = course; setTimeout(function () { if (course === c) terminer(); }, 2600); return; }
     if (!v) return;
     EFX.ecran(v, e.type, m, e.plus); SON.fx(e.type === 'bonus' ? 'prise:' + e.plus : e.type, v.pan); ressentir(m, e.type, e.plus);
-    switch (e.type) {
-      case 'sortie': message(v, e.plus === 'pont' ? { volcan: 'Chaud, la lave !', espace: 'Perdu dans l\'espace !' }[course0()] || 'Plouf !' : ['Patatras !', 'Oups !', 'Badaboum !', 'Hors piste !'][m.sorties % 4], 'Retour au milieu de la route', 1.4); v.sec = 1; break;
-      case 'bouclierUse': message(v, 'Ouf !', e.plus ? 'Le bouclier encaisse le choc' : 'Le bouclier vous garde en course', 1.4); break;
-      case 'obstacle': v.sec = 1; break;
-      case 'figure': message(v, FIGURES[e.plus] + ' !', 'Mini turbo gagné', 1.3); v.tasse = 0.7; setTimeout(function () { SON.cri(m.pilote.perso.voix); }, 420); break;
-      case 'pouvoirPret': message(v, 'Pouvoir prêt !', 'Bouton étoile : ' + POUVOIRS[m.pilote.perso.id].nom, 1.4); break;
-      case 'pouvoir': message(v, POUVOIRS[e.plus].nom + ' !', POUVOIRS[e.plus].texte, 1.7); setTimeout(function () { SON.cri(m.pilote.perso.voix); }, 200); break;
-      case 'peur': message(v, 'Brrrr !', e.plus.pilote.nom + ' vous fait trembler', 1.3); break;
-      case 'croque': message(v, 'Chomp !', e.plus.pilote.nom + ' a croqué votre bonus', 1.5); break;
+    function cri(ms) { setTimeout(function () { SON.cri(m.pilote.perso.voix); }, ms); }
+    switch (e.type) { // dernier paramètre de message : 0 si l'écran est libre depuis longtemps, 1 ordinaire, 2 important
+      case 'sortie': message(v, e.plus === 'pont' ? { volcan: 'Chaud, la lave !', espace: 'Perdu dans l\'espace !' }[course0()] || 'Plouf !' : ['Patatras !', 'Oups !', 'Badaboum !', 'Hors piste !'][m.sorties % 4], 'Retour au milieu de la route', 1.4, 2); v.sec = 1; break;
+      case 'bouclierUse': message(v, 'Ouf !', 'Le bouclier vous protège', 1.2); break;
+      case 'obstacle': v.sec = 0.8; break;
+      case 'figure': message(v, FIGURES[e.plus] + ' !', '', 1); v.tasse = 0.4; cri(420); break;
+      case 'pouvoirPret': message(v, 'Pouvoir prêt !', 'Bouton étoile : ' + POUVOIRS[m.pilote.perso.id].nom, 1.6); break;
+      case 'pouvoir': message(v, POUVOIRS[e.plus].nom + ' !', POUVOIRS[e.plus].texte, 1.7, 2); cri(200); break;
+      case 'peur': message(v, 'Brrrr !', e.plus.pilote.nom + ' vous fait trembler', 1.3, 2); break;
+      case 'croque': message(v, 'Chomp !', e.plus.pilote.nom + ' a croqué votre bonus', 1.5, 2); break;
       case 'bouscule': message(v, 'Boing !', 'Bousculé par ' + e.plus.pilote.nom, 1.3); break;
-      case 'raccourci': message(v, 'Raccourci secret !', course.piste.racc.nom, 1.6); break;
-      case 'boss': message(v, 'Alerte boss !', NOMS_BOSS[course0()] + ' : évitez les cibles, tirez-lui dessus', 2.6); break;
-      case 'bossTouche': message(v, 'Splatch !', NOMS_BOSS[course0()] + ' vous a eu', 1.4); break;
-      case 'bossBlesse': message(v, 'En plein dedans !', 'Encore un missile et il tombe', 1.6); break;
-      case 'bossKo': message(v, 'Boss K.O. !', 'Pouvoir rechargé', 2); break;
-      case 'mare': v.sec = Math.max(v.sec, 0.3); break;
-      case 'missile': message(v, 'Fiouuu !', e.plus ? 'Missile vers ' + e.plus.pilote.nom : course.boss.etat === 'actif' ? 'Droit sur le boss !' : 'Personne devant : gare aux obstacles !', 1.3); break;
-      case 'missileTouche': message(v, 'Kaboum !', 'Missile de ' + e.plus.pilote.nom, 1.6); break;
-      case 'missileOk': message(v, 'Touché !', e.plus.pilote.nom + ' fait la toupie', 1.5); setTimeout(function () { SON.cri(m.pilote.perso.voix); }, 500); break;
-      case 'missileRate': message(v, 'Raté !', 'Missile évité', 1.3); break;
-      case 'delta': if (m.ailes) break; message(v, 'Dans les airs !', 'Penche pour virer, lève pour monter', 1.8); break;
-      case 'atterrir': v.tasse = e.plus === 'projete' ? 1.5 : 1; if (e.plus !== 'projete' && !(v.msgT > 0)) message(v, 'Hop !', 'Cabrez sur la rampe pour faire une figure', 1.3); break;
-      case 'bord': v.sec = Math.max(v.sec, 0.32); if (!(v.msgT > 0)) message(v, 'Bord de route !', '', 0.4); break;
-      case 'gomme': message(v, 'Mâchouille !', 'Chewing-gum pour tous les autres', 1.3); setTimeout(function () { SON.cri(m.pilote.perso.voix); }, 650); break;
+      case 'looping': if (!v.vuLoop) { v.vuLoop = 1; message(v, 'Looping !', '', 1.3, 1); } break;
+      case 'raccourci': message(v, 'Raccourci secret !', course.piste.racc.nom, 1.6, 2); break;
+      case 'boss': presenter(); break;
+      case 'bossTouche': message(v, 'Splatch !', NOMS_BOSS[course0()] + ' vous a eu', 1.4, 2); break;
+      case 'bossBlesse': message(v, 'En plein dedans !', 'Encore un missile et il tombe', 1.6, 2); break;
+      case 'bossKo': message(v, 'Boss K.O. !', 'Pouvoir rechargé', 2, 2); break;
+      case 'mare': v.sec = Math.max(v.sec, 0.2); break;
+      case 'missileTouche': message(v, 'Kaboum !', 'Missile de ' + e.plus.pilote.nom, 1.6, 2); break;
+      case 'missileOk': message(v, 'Touché !', e.plus.pilote.nom + ' fait la toupie', 1.5); cri(500); break;
+      case 'delta': if (!m.ailes) message(v, 'Dans les airs !', 'Penche pour virer, lève pour monter', 1.8); break;
+      case 'atterrir': v.tasse = e.plus === 'projete' ? 0.8 : 0.45; if (e.plus !== 'projete' && !v.vuRampe) { v.vuRampe = 1; message(v, 'Hop !', 'Cabrez sur la rampe pour faire une figure', 1.5); } break;
+      case 'bord': v.sec = Math.max(v.sec, 0.2); break;
+      case 'gomme': case 'fumee': case 'frein': case 'boue': message(v, BONUS[e.type].nom + ' !', e.type === 'frein' || e.type === 'boue' ? 'Pour ceux de devant' : 'Pour tous les autres', 1.2, 0); break;
       case 'gommeSubi': message(v, 'Ça colle !', 'Chewing-gum de ' + e.plus.pilote.nom, 1.3); break;
-      case 'fumee': message(v, 'Pouf !', 'Fumée sur l\'écran des autres', 1.3); break;
       case 'fumeeSubie': message(v, 'On n\'y voit rien !', 'Fumée signée ' + e.plus.pilote.nom, 1.3); break;
-      case 'bonus': message(v, BONUS[e.plus].nom + ' !', e.plus === 'bouclier' ? '30 s contre une sortie ou un obstacle' : e.plus === 'echange' ? 'Très rare : prenez la place du premier, 30 s' : 'Bouton bonus, 30 s pour l\'utiliser', 1.7); break;
-      case 'expire': message(v, 'Trop tard !', BONUS[e.plus].nom + ' : les 30 s sont passées', 1.6); break;
-      case 'turbo': message(v, 'Vroooum !', '', 1); break;
-      case 'huile': message(v, 'Splotch !', 'Une flaque pour les suivants', 1.1); break;
-      case 'glisse': message(v, e.plus === 'banane' ? 'Peau de banane !' : 'Ça glisse !', '', 1.1); break;
-      case 'freinSubi': message(v, 'Mode tortue !', 'Cadeau de ' + e.plus.pilote.nom, 1.5); break;
+      case 'freinSubi': message(v, 'Mode tortue !', 'Cadeau de ' + e.plus.pilote.nom, 1.3); break;
       case 'boueSubie': message(v, 'Splash !', 'Boue signée ' + e.plus.pilote.nom, 1.2); break;
-      case 'frein': case 'boue': message(v, m.pilote.perso.cri, BONUS[e.type].nom + ' pour ceux de devant', 1.3); setTimeout(function () { SON.cri(m.pilote.perso.voix); }, 650); break;
-      case 'echange': message(v, 'Abracadabra !', 'Vous prenez la place de ' + e.plus.pilote.nom, 2.1); break;
-      case 'echangeSubi': message(v, 'Hé, voleur !', e.plus.pilote.nom + ' prend votre place', 2.1); break;
+      case 'bonus': message(v, BONUS[e.plus].nom + ' !', e.plus === 'bouclier' ? 'Protégé pendant 30 s' : e.plus === 'echange' ? 'Très rare : prenez la place du premier' : 'Bouton bonus, 30 s pour l\'utiliser', 1.5); break;
+      case 'glisse': message(v, e.plus === 'banane' ? 'Peau de banane !' : 'Ça glisse !', '', 1.1); break;
+      case 'echange': message(v, 'Abracadabra !', 'Vous prenez la place de ' + e.plus.pilote.nom, 2.1, 2); break;
+      case 'echangeSubi': message(v, 'Hé, voleur !', e.plus.pilote.nom + ' prend votre place', 2.1, 2); break;
       case 'refus': son = 'refus'; break;
-      case 'choc': v.sec = Math.max(v.sec, 0.6); break;
-      case 'retombe': v.sec = Math.max(v.sec, 0.3); break;
-      case 'depasse': if (!(v.msgT > 0)) message(v, m.pilote.perso.cri, e.plus ? e.plus.pilote.nom + ' est doublé' : '', 1.1); SON.cri(m.pilote.perso.voix); break;
-      case 'tour': message(v, m.tour + 1 === course.tours ? 'Dernier tour' : 'Tour ' + (m.tour + 1), e.plus ? duree(e.plus) : '', 1.8); son = 'tour'; break;
-      case 'arrivee': message(v, m.place + rangTxt(m.place), 'Arrivée en ' + duree(m.temps), 60); son = 'arrivee'; if (m.place <= 3) v.el.eclair.insertAdjacentHTML('afterend', confettis(34)); setTimeout(function () { SON.cri(m.pilote.perso.voix); }, 700); break;
+      case 'choc': v.sec = Math.max(v.sec, 0.35); break;
+      case 'tour': message(v, m.tour + 1 === course.tours ? 'Dernier tour' : 'Tour ' + (m.tour + 1), e.plus ? duree(e.plus) : '', 1.8, 2); son = 'tour'; break;
+      case 'arrivee': message(v, m.place + rangTxt(m.place), 'Arrivée en ' + duree(m.temps), 60, 3); son = 'arrivee'; cri(700); break;
     }
     if (son) SON.effet(son);
   });
 }
 
 function terminer() {
-  if (etat !== 'course' || !course || PHOTO.enCours()) return;
+  if (etat !== 'course' || !course || PHOTO.enCours()) return; if (intro) finIntro(true);
   if (PHOTO.pret() && !reglage.vuRalenti) { reglage.vuRalenti = true; taireMoteurs(); PHOTO.lancer(terminer); return; } reglage.vuRalenti = false;
   var rec = lireStock('ra_records', {}), id = CIRCUITS[reglage.enCours].id, best = null; course.classer();
   var R = course.ordre.map(function (m, i) {
@@ -559,7 +557,7 @@ function majFeux(dt) { // 3 feux rouges puis vert
   if (n !== av && n <= 5) {
     var I = f.children, i; for (i = 0; i < 3; i++) I[i].className = n >= 5 ? '' : n >= 4 ? 'v' : i < n ? 'r' : '';
     if (n >= 1 && n <= 3) { SON.effet('bip'); NET.tous({ t: 'fx', k: 'feu' }); if (n === 3) NET.tous({ t: 'calibrer' }); }
-    if (n === 4) { SON.effet('go'); NET.tous({ t: 'fx', k: 'go' }); course.lancer(); RADIO.depart(); vues.forEach(function (v) { message(v, 'Gaaaaz !', '', 0.9); }); }
+    if (n === 4) { SON.effet('go'); NET.tous({ t: 'fx', k: 'go' }); course.lancer(); RADIO.depart(); vues.forEach(function (v) { message(v, 'Gaaaaz !', '', 0.9, 2); }); }
     if (n === 5) f.style.display = 'none';
   }
 }
@@ -577,33 +575,57 @@ function pas(dt) {
 function image(t) {
   requestAnimationFrame(image);
   if (!dernier) { dernier = t; return; }
-  var ms = t - dernier, dt = Math.min(0.1, ms / 1000); dernier = t;
+  if (QUAL.cadence > 1 && etat === 'course' && t - dernier < 25) return; // une image sur deux, toujours à intervalle égal
+  var ms = t - dernier, dt = Math.min(0.1, ms / 1000); dernier = t; if (Math.abs(dt - lisse) < 0.006) { lisse += (dt - lisse) * 0.12; dt = lisse; } else lisse = dt; // le temps de jeu ne suit pas les petites irrégularités de l'affichage
   if (!RENDU || enCharge || !monde) { if (!pause) RADIO.maj(dt); return; }
-  avancerImage(dt); if (etat === 'course' && !pause) QUAL.mesurer(ms);
+  avancerImage(dt); if (etat === 'course' && !pause && !intro) QUAL.mesurer(ms);
 }
+var lisse = 1 / 60;
+
+// ---------- Présentation du boss ----------
+// Avant sa première apparition, la course s'arrête pour tout le monde : le boss en grand, comment le battre, puis 3, 2, 1 et la course reprend où elle en était
+var intro = null, PRESENTE = 7;
+function presenter() {
+  if (intro || PHOTO.enCours()) return; var n = NOMS_BOSS[course0()], d = document.createElement('div'); d.id = 'boss';
+  d.innerHTML = '<p class="al">Un boss garde la route !</p><h2>' + n + '</h2><ul><li><i class="cible"></i><span>Évitez les cibles rouges qui apparaissent sur la route</span></li><li>' + icone('missile') + '<span>Deux missiles le mettent K.O.</span></li></ul><p class="ok">OK pour reprendre la course</p>';
+  intro = { t: 0, phase: 0, B: { etat: 'actif', s: course.boss.s, c: course.boss.c, tirs: [], t: 0, geste: 0 }, el: d }; document.body.appendChild(d); $('hud').style.display = 'none'; taireMoteurs(); SON.effet('ralenti'); QUAL.calme(); NET.tous({ t: 'boss', nom: n });
+}
+function passerIntro() { if (intro && intro.phase === 0 && intro.t > 0.8) { intro.phase = 1; intro.t = 0; intro.n = 0; $('hud').style.display = ''; intro.el.className = 'compte'; intro.el.innerHTML = '<b></b>'; NET.tous({ t: 'boss', fin: true }); vues.forEach(function (v) { v.el.msg.classList.remove('on'); v.msgT = 0; }); } }
+function finIntro(vite) { if (!intro) return; if (intro.el.parentNode) intro.el.parentNode.removeChild(intro.el); $('hud').style.display = ''; if (vite) NET.tous({ t: 'boss', fin: true }); intro = null; dernier = 0; if (!vite) { SON.effet('go'); NET.tous({ t: 'fx', k: 'go' }); SON.moteurs(vues.map(function (v) { return vues.length === 1 ? 0 : v.pan; })); } }
+function imageIntro(dt, W, H) { // renvoie vrai tant que le plein écran est affiché
+  var I = intro, P = course.piste, B = I.B; I.t += dt; if (I.phase === 1) { var n = 3 - Math.floor(I.t / 0.8); if (n <= 0) { finIntro(); return false; } if (n !== I.n) { I.n = n; var b = I.el.firstChild; b.textContent = n; b.className = ''; void b.offsetWidth; b.className = 'on'; SON.effet('bip'); NET.tous({ t: 'fx', k: 'feu' }); if (n === 1) NET.tous({ t: 'calibrer' }); } return false; }
+  if (I.t > PRESENTE) { passerIntro(); return false; }
+  B.geste = Math.max(0, B.geste - dt); if (I.t > 1.6 && I.t % 1.9 < 0.05) B.geste = 0.6; monde.maj(dt); monde.majBoss(B, dt); monde.boss.tirs.forEach(function (q) { q[0].visible = q[1].visible = false; });
+  corps.forEach(function (c) { c.vis = c.g.visible; c.ov = c.ombre.visible; c.g.visible = c.ombre.visible = false; });
+  var u = Math.min(1, I.t / PRESENTE), av = 25 - 5 * (1 - (1 - u) * (1 - u)), p = P.point(B.s - av, -B.c * (1.5 - u * 2), 3.4 + u * 1.6), q = P.point(B.s, B.c * (P.demi + 7.5), 6.4 - Math.max(0, 1 - I.t * 0.7) * 3); cam.fov = 46; cam.aspect = W / H; cam.updateProjectionMatrix(); cam.position.set(p.x, p.y, p.z); cam.lookAt(q.x, q.y, q.z); cam.rotation.y += 0.22; // le boss à droite, le texte à gauche
+  monde.dome.position.copy(cam.position); monde.voir(cam.position, 1); monde.scene.matrixWorldAutoUpdate = false; monde.scene.updateMatrixWorld(); RENDU.setScissorTest(false); RENDU.setViewport(0, 0, W, H); RENDU.clear(); RENDU.render(monde.scene, cam);
+  corps.forEach(function (c) { c.g.visible = c.vis; c.ombre.visible = c.ov; }); return true;
+}
+
 function avancerImage(dt) {
   var W = RENDU.domElement.width, H = RENDU.domElement.height; if (!pause) RADIO.maj(dt);
   if (course && etat === 'course' && PHOTO.enCours()) { PHOTO.image(dt); return; }
   if (course && etat === 'course') {
-    if (!pause) {
-      majFeux(dt); reste += dt; var n = 0; while (reste >= 1 / 60 && n++ < 6) { pas(1 / 60); reste -= 1 / 60; if (course.phase !== 'attente') PHOTO.filmer(1 / 60); } if (n > 6) reste = 0;
-      var ev = course.evts; course.evts = []; traiter(ev);
-      NET.presents().length; NET.joueurs.forEach(function (j) { if (j && j.alerte && performance.now() - j.alerte > 2500) { j.alerte = 0; mettrePause('Téléphone de ' + j.nom + ' déconnecté. Il peut rescanner le QR code, ou la course peut reprendre sans lui.'); } });
+    if (intro && imageIntro(dt, W, H)) return; var fige = pause || !!intro;
+    if (!fige) {
+      majFeux(dt); var n = borner(Math.round(dt * 60), 1, 6), h = dt / n, i; for (i = 0; i < n; i++) { pas(h); if (course.phase !== 'attente') PHOTO.filmer(h); } // le calcul tombe toujours juste sur l'image affichée
+      var ev = course.evts; course.evts = []; traiter(ev); if (!course) return;
+      NET.joueurs.forEach(function (j) { if (j && j.alerte && performance.now() - j.alerte > 2500) { j.alerte = 0; mettrePause('Téléphone de ' + j.nom + ' déconnecté. Il peut rescanner le QR code, ou la course peut reprendre sans lui.'); } });
     }
-    corps.forEach(function (c, i) { poserCorps(c, course.motos[i], dt); }); majRoute(); monde.majBoss(course.boss, pause ? 0 : dt); if (!pause) EFX.maj(dt);
-    monde.objBonus.forEach(function (g, i) { g.visible = course.bonus[i].actif; g.userData.a.rotation.y = Math.sin(monde.t * 2.2 + i) * 0.7; g.userData.a.scale.setScalar(1 + ANIM.uP.value * 0.16); });
+    for (i = 0; i < corps.length; i++) poserCorps(corps[i], course.motos[i], dt); majRoute(); if (!intro) monde.majBoss(course.boss, pause ? 0 : dt); if (!fige) EFX.maj(dt);
+    var ts = Math.sin(monde.t * 2.2) * 0.6; for (i = 0; i < monde.objBonus.length; i++) { var g = monde.objBonus[i], bo = course.bonus[i]; g.visible = bo.actif && pres(bo.s, PORTEE[vues.length]); if (g.visible) { g.userData.a.rotation.y = ts; g.userData.a.scale.setScalar(1 + ANIM.uP.value * 0.1); } }
     while (monde.objFlaques.length < course.flaques.length) monde.objFlaques.push(monde.creerFlaque());
-    monde.objFlaques.forEach(function (f, i) { var q = course.flaques[i]; f.visible = !!q; if (q) { var p = course.piste.point(q.dist, q.d, 0.06); f.position.set(p.x, p.y, p.z); f.rotation.y = -course.piste.cap(q.dist) - Math.PI / 2; f.children[0].visible = !q.banane; f.children[1].visible = !!q.banane; } });
-    if (!pause) monde.maj(dt);
+    if (monde.objBandes) monde.objBandes.userData.t.offset.y = -(monde.t * 0.55) % 1; monde.objFlaques.forEach(function (f, i) { var q = course.flaques[i]; f.visible = !!q; if (q) { var p = course.piste.pos(q.dist, q.d, 0.06); f.position.set(p.x, p.y, p.z); f.rotation.y = -course.piste.cap(q.dist) - Math.PI / 2; f.children[0].visible = !q.banane; f.children[1].visible = !!q.banane; } });
+    if (!fige) monde.maj(dt);
     monde.scene.matrixWorldAutoUpdate = false; monde.scene.updateMatrixWorld(); // une seule mise à jour pour toutes les vues
     RENDU.setScissorTest(false); if (vues.length === 3) { RENDU.setClearColor('#2f1b5a'); } RENDU.clear();
-    vues.forEach(function (v, i) { rendreVue(v, i, dt, W, H); if (!pause) majHud(v, i, dt); });
-    carteT -= dt; if (carteT <= 0) { carteT = 0.12; majCarte(); }
-    var z = $('fin60'); if (z) { var c = course.finHumain && course.phase === 'course' ? Math.ceil(course.compte) : 0; z.style.display = c ? '' : 'none'; if (c) z.textContent = 'Fin de la course dans ' + c + ' s'; }
+    for (i = 0; i < vues.length; i++) { rendreVue(vues[i], i, dt, W, H); if (!fige) majHud(vues[i], i, dt); }
+    carteT -= dt; if (carteT <= 0) { carteT = 0.16; majCarte(); }
+    var z = $('fin60'); if (z) { var c = course.finHumain && course.phase === 'course' ? Math.ceil(course.compte) : 0; if (z.reste !== c) { z.reste = c; z.style.display = c ? '' : 'none'; if (c) z.textContent = 'Fin de la course dans ' + c + ' s'; } }
   } else { // survol du circuit derrière les menus
     monde.scene.matrixWorldAutoUpdate = true;
     demoS += dt * 13; monde.maj(dt); var P = monde.piste, p = P.point(demoS, Math.sin(demoS / 60) * 2.5, 2.4); cam.fov = 58; cam.aspect = W / H; cam.updateProjectionMatrix(); cam.position.set(p.x, p.y, p.z);
-    cam.rotation.set(-0.03, -P.cap(demoS + 9) - Math.PI / 2, 0); monde.dome.position.copy(cam.position); RENDU.setScissorTest(false); RENDU.setViewport(0, 0, W, H); RENDU.clear(); RENDU.render(monde.scene, cam);
+    cam.rotation.set(-0.03, -P.cap(demoS + 9) - Math.PI / 2, 0); monde.voir(cam.position, 1); monde.dome.position.copy(cam.position); RENDU.setScissorTest(false); RENDU.setViewport(0, 0, W, H); RENDU.clear(); RENDU.render(monde.scene, cam);
   }
 }
 
@@ -613,14 +635,14 @@ function lireInfo() {
 }
 (function () {
   var s = lireStock('ra_reglages', {}); for (var k in s) if (LIBELLES[k] ? LIBELLES[k].vals.indexOf(s[k]) >= 0 : (k === 'circuit' && s[k] >= 0 && s[k] < CIRCUITS.length) || (k === 'coupe' && s[k] >= 0 && s[k] < COUPES.length)) reglage[k] = s[k];
-  SON.volume(reglage.volume / 100); SON.volumeMusique(reglage.volMusique / 100); SON.volumeVoix(reglage.volRadio / 100); if (!window.ESSAI) { SON.init(); SON.musique(reglage.musique); }
-  dessiner(); lireInfo(); setInterval(function () { lireInfo(); NET.menage(); }, 3000); NET.connecter();
+  SON.volume(reglage.volume / 100); SON.volumeMusique(reglage.volMusique / 100); SON.volumeVoix(reglage.volRadio / 100); if (!window.ESSAI) { SON.init(); SON.musique(reglage.musique); setTimeout(function () { PILOTE_PARLE.ouvrir(); }, 2500); }
+  dessiner(); lireInfo(); setInterval(function () { if (etat !== 'course' || pause) lireInfo(); NET.menage(); }, 3000); NET.connecter();
   var pol = ['400 40px "Luckiest Guy"', '600 40px "Baloo 2"', '800 40px "Baloo 2"'].map(function (f) { return document.fonts.load(f); });
-  PERSOS.map(function (p) { return p.id; }).concat('visages').forEach(function (id) { pol.push(new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { if (i.width) { if (id === 'visages') IMAGES.visages = i; else IMAGES.perso[id] = i; } ok(); }; i.src = '/lib/avatars/' + id + '.webp'; })); });
+  PERSOS.map(function (p) { return p.id; }).concat('visages').forEach(function (id) { pol.push(new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { if (i.width) { if (id === 'visages') IMAGES.visages = i; else IMAGES.perso[id] = i; } ok(); }; i.src = '/lib/avatars/' + id + '.webp?v=2'; })); });
   Promise.all(pol).catch(function () {}).then(function () {
     if (!initRendu()) { informer("Cette TV ne sait pas afficher la 3D (WebGL 2). Mettez à jour Android System WebView."); return; }
     TEXV = TEX.texture(IMAGES.visages || TEX.toile(4, 4));
     if (!window.ESSAI) { charger(reglage.circuit, tirer(reglage.circuit)); requestAnimationFrame(image); setInterval(anticiper, 300); }
   });
-  addEventListener('resize', function () { QUAL.appliquer(); });
+  addEventListener('resize', function () { QUAL.regler(); });
 })();
