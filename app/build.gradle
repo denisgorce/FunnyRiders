@@ -1,0 +1,41 @@
+plugins { id 'com.android.application' }
+
+def numero = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'com.rouearriere.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.rouearriere.app'
+        minSdk 24
+        targetSdk 34
+        versionCode numero
+        versionName "1.${numero}"
+    }
+
+    signingConfigs {
+        release {
+            if (System.getenv('CLE_FICHIER')) {
+                storeFile file(System.getenv('CLE_FICHIER'))
+                storePassword System.getenv('CLE_PASSE')
+                keyAlias System.getenv('CLE_ALIAS')
+                keyPassword System.getenv('CLE_PASSE')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('CLE_FICHIER') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint { checkReleaseBuilds false; abortOnError false }
+}

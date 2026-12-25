@@ -1,0 +1,74 @@
+name: APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Le SDK Android est déjà présent sur les machines GitHub : pas d'étape setup-android
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.4'
+
+      # Sans secret SIGNING_KEY, une clé est créée une fois puis conservée dans le cache GitHub
+      - uses: actions/cache@v5
+        with:
+          path: .cle
+          key: cle-apk-v1
+
+      - name: Clé de signature
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          mkdir -p .cle
+          if [ -n "$SIGNING_KEY" ]; then
+            PASSE="${SIGNING_KEY%%|*}"
+            FICHIER="$RUNNER_TEMP/cle.jks"
+            printf '%s' "${SIGNING_KEY#*|}" | tr -d '\r\n ' | base64 -d > "$FICHIER"
+          else
+            FICHIER="$GITHUB_WORKSPACE/.cle/cle.p12"
+            [ -f .cle/passe ] || openssl rand -hex 16 > .cle/passe
+            PASSE="$(cat .cle/passe)"
+            [ -f "$FICHIER" ] || keytool -genkeypair -keystore "$FICHIER" -storetype PKCS12 -storepass "$PASSE" \
+              -alias jeu -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Roue Arriere"
+          fi
+          echo "::add-mask::$PASSE"
+          ALIAS="$(keytool -list -v -keystore "$FICHIER" -storepass "$PASSE" | sed -n 's/^Alias name: //p' | head -1)"
+          [ -n "$ALIAS" ] || { echo "Clé de signature illisible"; exit 1; }
+          {
+            echo "CLE_FICHIER=$FICHIER"
+            echo "CLE_PASSE=$PASSE"
+            echo "CLE_ALIAS=$ALIAS"
+          } >> "$GITHUB_ENV"
+
+      - name: Compilation
+        run: gradle --no-daemon :app:assembleRelease
+
+      - run: cp app/build/outputs/apk/release/app-release.apk FunnyRiders.apk
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FunnyRiders
+          path: FunnyRiders.apk
+
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.${GITHUB_RUN_NUMBER}" FunnyRiders.apk \
+            --target "$GITHUB_SHA" --title "Funny Riders 1.${GITHUB_RUN_NUMBER}" --notes "APK pour TV Android et Fire TV" \
+            || gh release upload "v1.${GITHUB_RUN_NUMBER}" FunnyRiders.apk --clobber
